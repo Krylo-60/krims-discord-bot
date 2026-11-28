@@ -103,7 +103,7 @@ export async function handleXmasGiftCommand(interaction) {
     });
   }
 
-  const checkoutUrl = `https://www.krims-code.net/rewards?gift_to=${encodeURIComponent(recipient.id)}&item=${encodeURIComponent(itemKey)}`;
+  const checkoutUrl = `https://www.krims-code.net/gift?gift_to=${encodeURIComponent(recipient.id)}&item=${encodeURIComponent(itemKey)}`;
 
   const embed = new EmbedBuilder()
     .setColor(0x10b981)
