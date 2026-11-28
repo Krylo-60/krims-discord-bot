@@ -48,6 +48,16 @@ export const KRYLOSMP_VERIFY_CHANNEL_ID = '1542646204658090054';  // #✅・veri
 export const KRYLOSMP_RULES_CHANNEL_ID = '1542646197100224552';   // #📌・rules
 export const KRYLOSMP_GENERAL_CHANNEL_ID = '1542646245028401253'; // #💬・general-chat
 
+function sanitizeCardText(text, fallback = 'Server') {
+  const cleaned = String(text || '')
+    .normalize('NFKC')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || fallback;
+}
+
 /**
  * Render the high-resolution welcome card via the Python Pillow generator
  */
@@ -73,9 +83,9 @@ export async function renderWelcomeCard({
   const args = [
     scriptPath,
     '--avatar', avatarUrl,
-    '--username', username,
+    '--username', sanitizeCardText(username, 'Member'),
     '--member_count', String(memberCount),
-    '--server_name', serverName,
+    '--server_name', sanitizeCardText(serverName, 'KRIMS CODE'),
     '--phase', String(phase),
     '--theme', theme || 'cyber-cyan',
     '--out', tempOut
@@ -143,9 +153,9 @@ export async function renderKrimsAuraWelcomeCard({
   const args = [
     scriptPath,
     '--avatar', avatarUrl || '',
-    '--username', username || 'Member',
+    '--username', sanitizeCardText(username, 'Member'),
     '--member_count', String(memberCount),
-    '--server_name', serverName || 'Krims Code',
+    '--server_name', sanitizeCardText(serverName, 'Krims Code'),
     '--out', tempOut
   ];
 
