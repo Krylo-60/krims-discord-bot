@@ -28,6 +28,7 @@ import { checkAndTriggerGABroadcast, sendOwnerScheduleOverviewDM, broadcastManua
 import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeCommand } from './features/antiNukeSecurityEngine.mjs';
 import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand, handleVerifyPanelButton, handleMaintenanceAutoRole } from './features/maintenanceSuiteEngine.mjs';
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
+import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
 import { startKsmpBot } from './features/kryloSmpBotEngine.mjs';
 /**
  * 👑 KRYLOSMP MASTER GOOGLE SHEETS:
@@ -5576,6 +5577,9 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'backup') return handleBackupCommand(interaction);
   if (commandName === 'verifypanel') return handleVerifyPanelCommand(interaction);
   if (commandName === 'appform') return handleAppFormCommand(interaction);
+  if (commandName === 'starboard') return handleStarboardCommand(interaction);
+  if (commandName === 'snipe') return handleSnipeCommand(interaction);
+  if (commandName === 'sticky') return handleStickyCommand(interaction);
   if (commandName === 'devlogs') return handleDevLogsCommand(interaction);
   if (commandName === 'updates' || commandName === 'changelog') return handleUpdatesCommand(interaction);
   if (commandName === 'betadrop' || commandName === 'incubate') return await dispatchWeeklyBetaDrop(client);
@@ -13568,6 +13572,7 @@ async function handleTicketMessage(message) {
 const token = process.env.DISCORD_TOKEN;
 if (token && token !== 'YOUR_DISCORD_TOKEN') {
   registerAntiNukeListeners(client);
+  registerCommunityBestListeners(client);
   client.login(token);
 } else {
   console.log('[!] DISCORD_TOKEN is missing or mock. Add a valid Discord Bot Token in the .env file to start the bot.');

@@ -428,6 +428,33 @@ export const masterCommandBuilders = [
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
+    .setName('starboard')
+    .setDescription('⭐ Highlight top-starred messages in a dedicated channel (Carl-bot style)')
+    .addSubcommand(sub =>
+      sub.setName('setup')
+        .setDescription('Configure Starboard channel & star threshold')
+        .addChannelOption(opt => opt.setName('channel').setDescription('Channel to post starred messages').setRequired(true))
+        .addIntegerOption(opt => opt.setName('stars').setDescription('Stars required (default: 3)').setMinValue(1).setMaxValue(25).setRequired(false))
+    )
+    .addSubcommand(sub => sub.setName('disable').setDescription('Disable Starboard for this server'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
+    .setName('snipe')
+    .setDescription('🔍 View the most recently deleted message in this channel'),
+
+  new SlashCommandBuilder()
+    .setName('sticky')
+    .setDescription('📌 Pin a sticky notice that stays at the bottom of this channel')
+    .addSubcommand(sub =>
+      sub.setName('set')
+        .setDescription('Set or update the sticky message in this channel')
+        .addStringOption(opt => opt.setName('message').setDescription('Sticky message text').setRequired(true))
+    )
+    .addSubcommand(sub => sub.setName('remove').setDescription('Remove the sticky message from this channel'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+
+  new SlashCommandBuilder()
     .setName('devlogs')
     .setDescription('🛠️ Developer audit telemetry and diagnostic logs from the last 3 days (Owner only)')
     .addStringOption(opt =>
