@@ -51,7 +51,7 @@ export function getGuildSecurityConfig(guildId) {
     guildConfigs.set(guildId, {
       enabled: true,
       antiRaid: true,
-      antiLink: false,
+      antiLink: guildId === '1571029700761878548', // EVERYONE 2 auto-armed
       threshold: 3,
       windowMs: 15000,
       whitelist: [],
