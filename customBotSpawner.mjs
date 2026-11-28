@@ -1104,11 +1104,16 @@ export class MultiBotManager {
         // Auto-assign community roles on join (Members, Update Ping, Announcements Ping, Role Ping)
         const assignedRoles = await assignMiniCommunityAutoRoles(member);
 
-        const welcomeChannel = guild.channels.cache.find(c => {
-          if (!c.isTextBased()) return false;
+        const isRealTextWelcome = (c, fn) => {
+          if (!c.isTextBased() || c.isVoiceBased()) return false;
           const cleanName = (c.name || '').normalize('NFKD').toLowerCase();
-          return cleanName.includes('welcome') || cleanName.includes('join') || cleanName.includes('say-hi');
-        }) || guild.systemChannel;
+          if (cleanName.includes('jtc') || cleanName.includes('join-to-create')) return false;
+          return fn(cleanName);
+        };
+        const welcomeChannel =
+          guild.channels.cache.find(c => isRealTextWelcome(c, n => n.includes('welcome'))) ||
+          guild.channels.cache.find(c => isRealTextWelcome(c, n => n.includes('say-hi') || n.includes('joins'))) ||
+          guild.systemChannel;
         if (!welcomeChannel) return;
         const isMiniX = client.user.id === '1565848105277067414';
         const botFlair = getProceduralBotFlair(client.user);
