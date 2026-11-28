@@ -197,7 +197,7 @@ export function registerAntiNukeListeners(client) {
     if (isWhitelisted(message.guild, message.author.id)) return;
 
     const content = message.content || '';
-    if (!/(https?:\/\/|discord\.gg\/)/i.test(content)) return;
+    if (!/(https?:\/\/|discord\.gg\/|discord\.com\/invite\/|discordapp\.com\/invite\/)/i.test(content)) return;
 
     await message.delete().catch(() => {});
     const warn = await message.channel
