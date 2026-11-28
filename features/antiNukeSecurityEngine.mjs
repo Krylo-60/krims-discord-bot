@@ -51,6 +51,7 @@ export function getGuildSecurityConfig(guildId) {
     guildConfigs.set(guildId, {
       enabled: true,
       antiRaid: true,
+      antiLink: false,
       threshold: 3,
       windowMs: 15000,
       whitelist: [],
@@ -183,6 +184,72 @@ export function registerAntiNukeListeners(client) {
   });
   client.on('webhookUpdate', (channel) => {
     if (channel.guild) handleDestructiveEvent(channel.guild, AuditLogEvent.WebhookCreate, 'Unauthorized Webhook Spam');
+  });
+
+  // Anti-Link (blocks https://, http://, discord.gg/ for everyone except Owner & Krylo & logs to staff chat)
+  client.on('messageCreate', async (message) => {
+    if (!message.guild || message.author?.bot) return;
+    if (!isSecuritySuiteUnlocked()) return;
+    const cfg = getGuildSecurityConfig(message.guild.id);
+    if (!cfg.antiLink) return;
+
+    // Exempt only Server Owner, Founder Krylo, or whitelisted users
+    if (isWhitelisted(message.guild, message.author.id)) return;
+
+    const content = message.content || '';
+    if (!/(https?:\/\/|discord\.gg\/)/i.test(content)) return;
+
+    await message.delete().catch(() => {});
+    const warn = await message.channel
+      .send({
+        content: `🛡️ <@${message.author.id}> Links (\`http://\` / \`https://\`) are currently blocked by **Krims Ultra Shield**.`,
+      })
+      .catch(() => null);
+    if (warn) setTimeout(() => warn.delete().catch(() => {}), 6000);
+
+    const logEmbed = new EmbedBuilder()
+      .setColor(0xef4444)
+      .setTitle('🔗 Blocked Link (Anti-Link Ultra Shield)')
+      .setDescription(
+        `**User:** <@${message.author.id}> (\`${message.author.tag}\`)\n` +
+        `**Channel:** <#${message.channelId}>\n` +
+        `**Blocked Content:**\n\`\`\`${content.slice(0, 900)}\`\`\``
+      )
+      .setTimestamp();
+
+    await sendSecurityAlert(message.guild, logEmbed);
+  });
+}
+
+export async function handleAntiLinkCommand(interaction) {
+  if (!interaction.guild) {
+    return interaction.reply({ content: '❌ `/antilink` can only be used inside a server.', ephemeral: true });
+  }
+  const isOwnerOrFounder =
+    interaction.user.id === interaction.guild.ownerId ||
+    interaction.user.id === FOUNDER_ID ||
+    interaction.member?.permissions?.has(PermissionFlagsBits.Administrator);
+  if (!isOwnerOrFounder) {
+    return interaction.reply({ content: '❌ Only **Administrators / Server Owner** can toggle `/antilink`.', ephemeral: true });
+  }
+
+  const sub = interaction.options.getSubcommand(false) || 'status';
+  const cfg = getGuildSecurityConfig(interaction.guild.id);
+
+  if (sub === 'enable' || sub === 'disable') {
+    cfg.antiLink = sub === 'enable';
+    saveConfigs();
+    return interaction.reply({
+      content: cfg.antiLink
+        ? '🛡️ **Ultra Shield Anti-Link ENABLED!** All `http://`, `https://`, and `discord.gg/` links are now blocked for everyone (except Owner & whitelisted users) and logged to staff logs.'
+        : '⚠️ **Anti-Link DISABLED** for this server.',
+      ephemeral: true,
+    });
+  }
+
+  return interaction.reply({
+    content: `🔗 **Anti-Link Status:** ${cfg.antiLink ? '🟢 Enabled (blocking `http://`, `https://`, `discord.gg/` for everyone)' : '🔴 Disabled'}`,
+    ephemeral: true,
   });
 }
 

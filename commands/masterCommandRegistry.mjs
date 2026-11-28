@@ -377,6 +377,14 @@ export const masterCommandBuilders = [
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
+    .setName('antilink')
+    .setDescription('🔗 Block all http/https links for everyone & log attempts (Ultra Shield)')
+    .addSubcommand(sub => sub.setName('enable').setDescription('Block all https:// and http:// links for everyone'))
+    .addSubcommand(sub => sub.setName('disable').setDescription('Disable link blocking'))
+    .addSubcommand(sub => sub.setName('status').setDescription('Check Anti-Link status'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
+  new SlashCommandBuilder()
     .setName('quickstart')
     .setDescription('⚡ 1-Command Server Security & Log Setup (Maintenance Release)')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),

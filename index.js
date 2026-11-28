@@ -25,7 +25,7 @@ import {
   handleDiwaliButton
 } from './features/diwaliFestivalEngine.mjs';
 import { checkAndTriggerGABroadcast, sendOwnerScheduleOverviewDM, broadcastManualModeAnnouncement } from './features/timeGatedReleaseEngine.mjs';
-import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeCommand } from './features/antiNukeSecurityEngine.mjs';
+import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeCommand, handleAntiLinkCommand } from './features/antiNukeSecurityEngine.mjs';
 import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand, handleVerifyPanelButton, handleMaintenanceAutoRole } from './features/maintenanceSuiteEngine.mjs';
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
 import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
@@ -5574,6 +5574,7 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'lockdown') return handleLockdown(interaction, true);
   if (commandName === 'unlock') return handleLockdown(interaction, false);
   if (commandName === 'antinuke') return handleAntiNukeCommand(interaction);
+  if (commandName === 'antilink') return handleAntiLinkCommand(interaction);
   if (commandName === 'quickstart') return handleQuickStartCommand(interaction);
   if (commandName === 'backup') return handleBackupCommand(interaction);
   if (commandName === 'verifypanel') return handleVerifyPanelCommand(interaction);
