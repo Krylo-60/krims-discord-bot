@@ -718,6 +718,25 @@ export const masterCommandBuilders = [
     .addStringOption(opt => opt.setName('note').setDescription('Optional memo/note').setRequired(false)),
 
   new SlashCommandBuilder()
+    .setName('xmasgift')
+    .setDescription('🎄 Christmas-Only (Dec 1-31): Buy & gift Pro, Premium, or KR packs to a friend!')
+    .addUserOption(opt => opt.setName('user').setDescription('Friend to receive the gift').setRequired(true))
+    .addStringOption(opt =>
+      opt.setName('item')
+        .setDescription('What to gift')
+        .setRequired(true)
+        .addChoices(
+          { name: '⚡ Pro Fleet Pass (30 Days) — $4.99', value: 'pro_30d' },
+          { name: '👑 Premium Sprint Pass (7 Days) — $1.99', value: 'premium_7d' },
+          { name: '💎 Enterprise Lifetime Pass — $14.99', value: 'enterprise_life' },
+          { name: '🪙 8,000 KR Christmas Pack — $4.99', value: 'kr_8000' },
+          { name: '💰 25,000 KR Mega Pack — $14.99', value: 'kr_25000' }
+        )
+    )
+    .addStringOption(opt => opt.setName('note').setDescription('Optional Christmas message').setRequired(false))
+    .addBooleanOption(opt => opt.setName('instant_deliver').setDescription('Founder-only instant gift key delivery').setRequired(false)),
+
+  new SlashCommandBuilder()
     .setName('slots')
     .setDescription('🎰 Spin the casino slot machine to win big KryloCoins!')
     .addIntegerOption(opt => opt.setName('bet').setDescription('Amount of KryloCoins to bet (min 10)').setRequired(true)),

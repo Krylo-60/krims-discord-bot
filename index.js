@@ -29,6 +29,7 @@ import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeComm
 import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand, handleVerifyPanelButton, handleMaintenanceAutoRole } from './features/maintenanceSuiteEngine.mjs';
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
 import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
+import { handleXmasGiftCommand } from './features/christmasGiftEngine.mjs';
 import { startKsmpBot } from './features/kryloSmpBotEngine.mjs';
 /**
  * 👑 KRYLOSMP MASTER GOOGLE SHEETS:
@@ -5580,6 +5581,7 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'starboard') return handleStarboardCommand(interaction);
   if (commandName === 'snipe') return handleSnipeCommand(interaction);
   if (commandName === 'sticky') return handleStickyCommand(interaction);
+  if (commandName === 'xmasgift') return handleXmasGiftCommand(interaction);
   if (commandName === 'devlogs') return handleDevLogsCommand(interaction);
   if (commandName === 'updates' || commandName === 'changelog') return handleUpdatesCommand(interaction);
   if (commandName === 'betadrop' || commandName === 'incubate') return await dispatchWeeklyBetaDrop(client);
