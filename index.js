@@ -12167,7 +12167,10 @@ client.on('guildMemberAdd', async (member) => {
         await member.roles.add(commRole);
         console.log(`[Support Welcome] Auto-assigned 👥 Community Member to ${member.user.username}`);
       }
-      const welcomeCh = member.guild.channels.cache.find(c => c.name.toLowerCase().includes('welcome'));
+      const welcomeCh =
+        member.guild.channels.cache.get('1561175624582828112') ||
+        (await member.guild.channels.fetch('1561175624582828112').catch(() => null)) ||
+        member.guild.channels.cache.find(c => c.name.normalize('NFKD').toLowerCase().includes('welcome'));
       if (welcomeCh) {
         const avatarUrl = member.user.displayAvatarURL({ extension: 'png', size: 256 });
         const auraCard = await renderKrimsAuraWelcomeCard({
