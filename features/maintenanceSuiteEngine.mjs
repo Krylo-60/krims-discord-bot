@@ -8,6 +8,7 @@ import {
 } from 'discord.js';
 import fs from 'fs';
 import path from 'path';
+import { handleWelcomeGuideCommand } from './welcomeGuideEngine.mjs';
 import {
   isSecuritySuiteUnlocked,
   SECURITY_RELEASE_AT,
@@ -170,6 +171,9 @@ export async function handleVerifyPanelCommand(interaction) {
   }
 
   const sub = interaction.options.getSubcommand(false) || 'setup';
+  if (sub === 'welcomeguide' || sub === 'roles') {
+    return handleWelcomeGuideCommand(interaction);
+  }
   const role = interaction.options.getRole('role');
   const existing = verifyConfigs.get(interaction.guild.id) || { roleId: null, autoRoleId: null };
 

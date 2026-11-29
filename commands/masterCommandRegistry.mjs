@@ -409,6 +409,23 @@ export const masterCommandBuilders = [
         .setDescription('Set automatic role granted when members join')
         .addRoleOption(opt => opt.setName('role').setDescription('Role to auto-assign on join (omit to clear)').setRequired(false))
     )
+    .addSubcommand(sub =>
+      sub.setName('welcomeguide')
+        .setDescription('Post Welcome Guide + Server Rules with an "I Agree" button')
+        .addRoleOption(opt => opt.setName('verified_role').setDescription('Role to grant when clicking I Agree').setRequired(false))
+        .addStringOption(opt => opt.setName('rules').setDescription('Custom rules separated by | (optional)').setRequired(false))
+        .addStringOption(opt => opt.setName('guide').setDescription('Custom welcome guide text (optional)').setRequired(false))
+    )
+    .addSubcommand(sub =>
+      sub.setName('roles')
+        .setDescription('Post a Choose-Your-Role button panel (up to 5 roles)')
+        .addRoleOption(opt => opt.setName('role1').setDescription('1st selectable role').setRequired(true))
+        .addRoleOption(opt => opt.setName('role2').setDescription('2nd selectable role').setRequired(false))
+        .addRoleOption(opt => opt.setName('role3').setDescription('3rd selectable role').setRequired(false))
+        .addRoleOption(opt => opt.setName('role4').setDescription('4th selectable role').setRequired(false))
+        .addRoleOption(opt => opt.setName('role5').setDescription('5th selectable role').setRequired(false))
+        .addStringOption(opt => opt.setName('title').setDescription('Panel title (default: 🎭 Choose Your Roles)').setRequired(false))
+    )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()

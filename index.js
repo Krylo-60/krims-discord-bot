@@ -27,6 +27,7 @@ import {
 import { checkAndTriggerGABroadcast, sendOwnerScheduleOverviewDM, broadcastManualModeAnnouncement } from './features/timeGatedReleaseEngine.mjs';
 import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeCommand, handleAntiLinkCommand } from './features/antiNukeSecurityEngine.mjs';
 import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand, handleVerifyPanelButton, handleMaintenanceAutoRole } from './features/maintenanceSuiteEngine.mjs';
+import { handleWelcomeGuideCommand, handleWelcomeGuideButton } from './features/welcomeGuideEngine.mjs';
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
 import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
 import { handleXmasGiftCommand } from './features/christmasGiftEngine.mjs';
@@ -2078,6 +2079,11 @@ client.on('interactionCreate', async (interaction) => {
   // ✅ Handle 1-Click Member Verification Button
   if (interaction.isButton() && interaction.customId.startsWith('krims_verify_btn:')) {
     return await handleVerifyPanelButton(interaction);
+  }
+
+  // 👋 Handle Welcome Guide ("I Agree" & Choose-Your-Role) Buttons
+  if (interaction.isButton() && (interaction.customId.startsWith('krims_agree_rules:') || interaction.customId.startsWith('krims_chooserole:'))) {
+    return await handleWelcomeGuideButton(interaction);
   }
 
   // 📝 Handle Universal Application Form Buttons & Modals
@@ -5579,6 +5585,7 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'quickstart') return handleQuickStartCommand(interaction);
   if (commandName === 'backup') return handleBackupCommand(interaction);
   if (commandName === 'verifypanel') return handleVerifyPanelCommand(interaction);
+  if (commandName === 'welcomeguide') return handleWelcomeGuideCommand(interaction);
   if (commandName === 'appform') return handleAppFormCommand(interaction);
   if (commandName === 'starboard') return handleStarboardCommand(interaction);
   if (commandName === 'snipe') return handleSnipeCommand(interaction);
