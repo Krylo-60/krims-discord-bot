@@ -1445,9 +1445,10 @@ client.once('ready', async () => {
     console.log(`[+] ${uniqueCommands.length} unique slash commands registered globally!`);
 
     // Sync Krims Code HQ guild-exclusive commands (keeps global count <= 100)
-    if (mainGuild && hqGuildOnlyCommandJson.length > 0) {
-      await mainGuild.commands.set(hqGuildOnlyCommandJson).catch(e => console.warn('[HQ Guild Cmds] Sync warning:', e.message));
-      console.log(`[+] ${hqGuildOnlyCommandJson.length} HQ guild-exclusive commands synced to ${mainGuild.name}!`);
+    const hqSupportGuild = mainGuild || client.guilds.cache.get('1561174283294609479');
+    if (hqSupportGuild && hqGuildOnlyCommandJson.length > 0) {
+      await hqSupportGuild.commands.set(hqGuildOnlyCommandJson).catch(e => console.warn('[HQ Guild Cmds] Sync warning:', e.message));
+      console.log(`[+] ${hqGuildOnlyCommandJson.length} HQ guild-exclusive commands synced to ${hqSupportGuild.name}!`);
     }
 
     // Also sync directly to Krylo's Skybase guild for instant 0-second cache updates
