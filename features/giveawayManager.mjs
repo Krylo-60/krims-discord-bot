@@ -130,15 +130,17 @@ export async function handleGiveawayButton(interaction) {
 
   try {
     const rawId = interaction.customId.replace('giveaway_enter_', '').trim();
-    let targetState = activeGiveaways.get(rawId) || activeGiveaways.get(interaction.message?.id);
+    const byMsg = interaction.message?.id ? activeGiveaways.get(interaction.message.id) : null;
+    const byRaw = rawId ? activeGiveaways.get(rawId) : null;
+    let targetState = byMsg || (byRaw && (!byRaw.id || byRaw.id === interaction.message?.id) ? byRaw : null);
 
     // If state not found in memory (e.g. from an existing older message or after bot restart)
     // Reconstruct state from message embed so the button NEVER fails!
     if (!targetState) {
       const embed = interaction.message?.embeds?.[0];
       const prizeMatch = embed?.description?.match(/\*\*Prize:\*\*\s*(?:🎁\s*)?\*\*(.*?)\*\*/i) ||
-                         embed?.description?.match(/\*\*Prize:\*\*\s*(.*)/i);
-      const prize = prizeMatch ? prizeMatch[1].trim() : 'Giveaway Prize';
+                         embed?.description?.match(/(?:🏆|🎁)?\s*\*{0,2}Prize:\*{0,2}\s*(.+)/i);
+      const prize = prizeMatch ? prizeMatch[1].replace(/\*\*/g, '').trim() : 'Giveaway Prize';
       const winnersMatch = embed?.description?.match(/\*\*Winners:\*\*\s*`?(\d+)`?/i);
       const winnersCount = winnersMatch ? Math.min(10, Math.max(1, parseInt(winnersMatch[1], 10))) : 1;
       const roleMatch = embed?.description?.match(/\*\*Required Role:\*\*\s*<@&(\d+)>/i);
