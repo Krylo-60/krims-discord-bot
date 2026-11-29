@@ -428,14 +428,28 @@ export async function initTelegramBot() {
         `📖 *Krims Code Telegram Commands*\n\n` +
         `🧠 *AI & Chat:*\n` +
         `• Just send any normal text message to chat with Krims Neural AI!\n` +
-        `• \`/ai <prompt>\` — Force an AI inference query\n\n` +
+        `• \`/ai <prompt>\` — Force an AI inference query\n` +
+        `• \`/name <name>\` — Set your preferred nickname\n\n` +
         `💎 *Krims Economy (Kr):*\n` +
         `• \`/balance\` — View your current Kr balance & wallet ID\n` +
         `• \`/daily\` — Claim daily Kr rewards & maintain your streak\n` +
         `• \`/pay <@username/id> <amount>\` — Send Kr to another user\n` +
+        `• \`/slots [bet]\` — Spin the KR slot machine\n` +
+        `• \`/rps <rock|paper|scissors>\` — Play RPS (+25 KR on win)\n` +
+        `• \`/trivia\` — Answer a trivia question (+30 KR on win)\n` +
         `• \`/link <discord_id>\` — Link your Discord account (+1,000 KR bonus!)\n\n` +
+        `🎮 *Fun & Utility:*\n` +
+        `• \`/8ball <question>\` — Ask the Magic 8-Ball\n` +
+        `• \`/roll [sides]\` — Roll a dice (default 6)\n` +
+        `• \`/flip\` — Flip a coin (Heads or Tails)\n` +
+        `• \`/aura [name]\` — Check someone's aura reading\n` +
+        `• \`/roast [name]\` — Playful roast\n` +
+        `• \`/compliment [name]\` — Wholesome compliment\n` +
+        `• \`/remind <mins> <msg>\` — Set a quick reminder\n` +
+        `• \`/chatinfo\` — View chat & wallet info\n\n` +
         `⚙️ *System:*\n` +
         `• \`/ping\` — Check bot latency and cloud health\n` +
+        `• \`/myid\` — Check your Telegram User & Chat ID\n` +
         `• \`/start\` — Re-open main hub menu\n\n` +
         `🌐 *Dashboard:* https://krims-code.net`;
 
@@ -753,6 +767,230 @@ export async function initTelegramBot() {
       await ctx.reply(`🎉 *Daily Claimed!* \`+${reward} KR\`\n💎 *New Balance:* \`${newBal.toLocaleString()} KR\``, { parse_mode: 'Markdown' });
     });
 
+    // Helper to safely escape Markdown v1 special chars in user-supplied strings
+    const escMd = (s = '') => String(s).replace(/([_*`\[])/g, '\\$1');
+
+    // 7b. Ported Discord Fun, Economy & Utility Commands
+    bot.command('8ball', async (ctx) => {
+      const question = (ctx.message?.text || '').replace(/^\/8ball(@\w+)?\s*/i, '').trim();
+      if (!question) {
+        return ctx.reply('🎱 Ask me a yes/no question!\nExample: `/8ball Will I clutch this game?`', { parse_mode: 'Markdown' });
+      }
+      const answers = [
+        'It is certain.', 'Without a doubt.', 'Yes, definitely!', 'You may rely on it.',
+        'Most likely.', 'Outlook good.', 'Signs point to yes.',
+        'Reply hazy, try again.', 'Ask again later.', 'Better not tell you now.',
+        'Don\'t count on it.', 'My reply is no.', 'Outlook not so good.', 'Very doubtful.'
+      ];
+      const pick = answers[Math.floor(Math.random() * answers.length)];
+      await ctx.reply(`🎱 *Magic 8-Ball*\n*Q:* ${escMd(question)}\n*A:* ${pick}`, { parse_mode: 'Markdown' });
+    });
+
+    bot.command('roll', async (ctx) => {
+      const arg = (ctx.message?.text || '').replace(/^\/roll(@\w+)?\s*/i, '').trim();
+      let sides = 6;
+      if (arg) {
+        const cleaned = arg.replace(/^1?d/i, '');
+        const parsed = parseInt(cleaned, 10);
+        if (isNaN(parsed) || parsed < 2 || parsed > 10000) {
+          return ctx.reply('🎲 Please choose between `2` and `10000` sides. Example: `/roll 20`', { parse_mode: 'Markdown' });
+        }
+        sides = parsed;
+      }
+      const result = Math.floor(Math.random() * sides) + 1;
+      await ctx.reply(`🎲 Rolled a *${sides}-sided* die and got: *${result}*!`, { parse_mode: 'Markdown' });
+    });
+
+    bot.command(['flip', 'coinflip'], async (ctx) => {
+      const side = Math.random() < 0.5 ? 'Heads' : 'Tails';
+      const emoji = side === 'Heads' ? '🪙' : '💿';
+      await ctx.reply(`${emoji} The coin landed on *${side}*!`, { parse_mode: 'Markdown' });
+    });
+
+    bot.command('rps', async (ctx) => {
+      const choice = (ctx.message?.text || '').replace(/^\/rps(@\w+)?\s*/i, '').trim().toLowerCase();
+      const valid = ['rock', 'paper', 'scissors'];
+      if (!valid.includes(choice)) {
+        return ctx.reply('🪨📄✂️ Usage: `/rps rock`, `/rps paper`, or `/rps scissors`', { parse_mode: 'Markdown' });
+      }
+      const icons = { rock: '🪨', paper: '📄', scissors: '✂️' };
+      const botChoice = valid[Math.floor(Math.random() * valid.length)];
+      let outcome = 'draw';
+      if (
+        (choice === 'rock' && botChoice === 'scissors') ||
+        (choice === 'paper' && botChoice === 'rock') ||
+        (choice === 'scissors' && botChoice === 'paper')
+      ) {
+        outcome = 'win';
+      } else if (choice !== botChoice) {
+        outcome = 'lose';
+      }
+
+      if (outcome === 'win') {
+        const { id: effectiveId } = getEffectiveId(ctx.from?.id);
+        addCoins(effectiveId, 25);
+        return ctx.reply(
+          `You: ${icons[choice]} *${choice}* vs Bot: ${icons[botChoice]} *${botChoice}*\n🎉 *You win!* +25 KR added!`,
+          { parse_mode: 'Markdown' }
+        );
+      }
+      if (outcome === 'draw') {
+        return ctx.reply(`You: ${icons[choice]} *${choice}* vs Bot: ${icons[botChoice]} *${botChoice}*\n🤝 *It's a tie!*`, { parse_mode: 'Markdown' });
+      }
+      return ctx.reply(`You: ${icons[choice]} *${choice}* vs Bot: ${icons[botChoice]} *${botChoice}*\n💀 *I win!* Better luck next round.`, { parse_mode: 'Markdown' });
+    });
+
+    bot.command('slots', async (ctx) => {
+      const arg = (ctx.message?.text || '').replace(/^\/slots(@\w+)?\s*/i, '').trim();
+      const bet = arg ? parseInt(arg, 10) : 25;
+      if (isNaN(bet) || bet < 10 || bet > 1000) {
+        return ctx.reply('🎰 Bet must be between `10` and `1000` KR. Example: `/slots 50`', { parse_mode: 'Markdown' });
+      }
+      const { id: effectiveId } = getEffectiveId(ctx.from?.id);
+      const bal = getBalance(effectiveId).krylocoins;
+      if (bal < bet) {
+        return ctx.reply(`❌ *Insufficient Funds!* You have \`${bal.toLocaleString()} KR\`, need \`${bet} KR\`.`, { parse_mode: 'Markdown' });
+      }
+
+      const symbols = ['🍒', '🍋', '🍇', '🔔', '💎', '7️⃣'];
+      const r = [
+        symbols[Math.floor(Math.random() * symbols.length)],
+        symbols[Math.floor(Math.random() * symbols.length)],
+        symbols[Math.floor(Math.random() * symbols.length)]
+      ];
+
+      addCoins(effectiveId, -bet);
+      let payout = 0;
+      let status = '💨 No match — better luck next spin!';
+      if (r[0] === r[1] && r[1] === r[2]) {
+        payout = r[0] === '7️⃣' ? bet * 10 : r[0] === '💎' ? bet * 6 : bet * 4;
+        status = `🎉 *JACKPOT!* You won \`+${payout.toLocaleString()} KR\`!`;
+      } else if (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]) {
+        payout = Math.floor(bet * 1.5);
+        status = `✨ *Double Match!* You won \`+${payout.toLocaleString()} KR\`!`;
+      }
+      if (payout > 0) addCoins(effectiveId, payout);
+      const newBal = getBalance(effectiveId).krylocoins;
+
+      await ctx.reply(
+        `🎰 *KRIMS SLOTS*\n[ ${r[0]} | ${r[1]} | ${r[2]} ]\n\n${status}\n💎 *Balance:* \`${newBal.toLocaleString()} KR\``,
+        { parse_mode: 'Markdown' }
+      );
+    });
+
+    bot.command('roast', async (ctx) => {
+      const target = (ctx.message?.text || '').replace(/^\/roast(@\w+)?\s*/i, '').trim() || getUserDisplayName(ctx.from?.id, ctx.from?.first_name);
+      const roasts = [
+        `${escMd(target)}, you're the human equivalent of a "Terms and Conditions" page — nobody reads you, they just click agree.`,
+        `${escMd(target)}, your Wi-Fi has more bars than your comebacks.`,
+        `${escMd(target)}, you bring everyone so much joy... when you leave the voice call.`,
+        `${escMd(target)}, I'd explain it to you, but I left my crayons at home.`,
+        `${escMd(target)}, you're like a software update at 2 AM — nobody asked for it and it still takes forever.`
+      ];
+      await ctx.reply(`🔥 ${roasts[Math.floor(Math.random() * roasts.length)]}`);
+    });
+
+    bot.command('compliment', async (ctx) => {
+      const target = (ctx.message?.text || '').replace(/^\/compliment(@\w+)?\s*/i, '').trim() || getUserDisplayName(ctx.from?.id, ctx.from?.first_name);
+      const compliments = [
+        `${escMd(target)}, your energy in chat is genuinely top-tier.`,
+        `${escMd(target)}, you're sharper than a freshly compiled build with zero warnings.`,
+        `${escMd(target)}, honestly, any squad is lucky to have you around.`,
+        `${escMd(target)}, you make difficult things look effortless.`,
+        `${escMd(target)}, 10/10 vibes, zero lag.`
+      ];
+      await ctx.reply(`✨ ${compliments[Math.floor(Math.random() * compliments.length)]}`);
+    });
+
+    bot.command('aura', async (ctx) => {
+      const target = (ctx.message?.text || '').replace(/^\/aura(@\w+)?\s*/i, '').trim() || getUserDisplayName(ctx.from?.id, ctx.from?.first_name);
+      const score = Math.floor(Math.random() * 101);
+      const tier = score >= 90 ? '⚡ Mythic Aura' : score >= 70 ? '🌟 Radiant Aura' : score >= 45 ? '✨ Chill Aura' : '🌫️ Recovering Aura';
+      await ctx.reply(`🔮 *Aura Scan for ${escMd(target)}*\nScore: *${score}/100* — ${tier}`, { parse_mode: 'Markdown' });
+    });
+
+    const TRIVIA_BANK = [
+      { q: 'Which planet in our solar system has the most moons?', opts: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], a: 1 },
+      { q: 'What does HTTP stand for?', opts: ['HyperText Transfer Protocol', 'High Tech Text Program', 'Hyperlink Transmission Path', 'Host Transfer Protocol'], a: 0 },
+      { q: 'In Minecraft, what material is needed to mine Obsidian?', opts: ['Iron Pickaxe', 'Gold Pickaxe', 'Diamond Pickaxe', 'Stone Pickaxe'], a: 2 },
+      { q: 'Which language runs natively in every modern web browser?', opts: ['Python', 'JavaScript', 'C++', 'Rust'], a: 1 },
+      { q: 'What is the chemical symbol for Gold?', opts: ['Gd', 'Ag', 'Au', 'Go'], a: 2 },
+      { q: 'How many bits are in a byte?', opts: ['4', '8', '16', '32'], a: 1 }
+    ];
+
+    bot.command('trivia', async (ctx) => {
+      const qIdx = Math.floor(Math.random() * TRIVIA_BANK.length);
+      const item = TRIVIA_BANK[qIdx];
+      const kb = new InlineKeyboard();
+      item.opts.forEach((opt, i) => {
+        kb.text(opt, `trivia_${qIdx}_${i}_${ctx.from?.id || 0}`);
+        if (i % 2 === 1) kb.row();
+      });
+      await ctx.reply(`🧠 *Krims Trivia (+30 KR)*\n\n${item.q}`, { parse_mode: 'Markdown', reply_markup: kb });
+    });
+
+    bot.callbackQuery(/^trivia_(\d+)_(\d+)_(\d+)$/, async (ctx) => {
+      const qIdx = parseInt(ctx.match[1], 10);
+      const picked = parseInt(ctx.match[2], 10);
+      const starterId = ctx.match[3];
+      if (starterId !== '0' && String(ctx.from?.id) !== starterId) {
+        return ctx.answerCallbackQuery({ text: 'Start your own /trivia!', show_alert: false });
+      }
+      const item = TRIVIA_BANK[qIdx];
+      if (!item) return ctx.answerCallbackQuery();
+
+      if (picked === item.a) {
+        const { id: effectiveId } = getEffectiveId(ctx.from?.id);
+        addCoins(effectiveId, 30);
+        await ctx.answerCallbackQuery({ text: 'Correct! +30 KR' });
+        await ctx.editMessageText(
+          `🧠 *Krims Trivia*\n\n${item.q}\n\n✅ *Correct!* (${item.opts[item.a]}) — \`+30 KR\` added!`,
+          { parse_mode: 'Markdown' }
+        ).catch(() => {});
+      } else {
+        await ctx.answerCallbackQuery({ text: 'Wrong answer!' });
+        await ctx.editMessageText(
+          `🧠 *Krims Trivia*\n\n${item.q}\n\n❌ *Wrong!* You picked *${item.opts[picked]}*. Correct answer: *${item.opts[item.a]}*.`,
+          { parse_mode: 'Markdown' }
+        ).catch(() => {});
+      }
+    });
+
+    bot.command('remind', async (ctx) => {
+      const raw = (ctx.message?.text || '').replace(/^\/remind(@\w+)?\s*/i, '').trim();
+      const match = raw.match(/^(\d+)\s+(.+)$/);
+      if (!match) {
+        return ctx.reply('⏰ Usage: `/remind <minutes> <message>`\nExample: `/remind 10 Check the oven`', { parse_mode: 'Markdown' });
+      }
+      const mins = parseInt(match[1], 10);
+      const reminderText = match[2].trim();
+      if (mins < 1 || mins > 1440) {
+        return ctx.reply('⏰ Please set a reminder between `1` and `1440` minutes (24h).', { parse_mode: 'Markdown' });
+      }
+      const chatId = ctx.chat.id;
+      const userName = getUserDisplayName(ctx.from?.id, ctx.from?.first_name);
+      await ctx.reply(`⏰ Got it! I'll remind you in *${mins} min*: ${escMd(reminderText)}`, { parse_mode: 'Markdown' });
+      setTimeout(() => {
+        bot.api.sendMessage(chatId, `⏰ *Reminder for ${escMd(userName)}:*\n${escMd(reminderText)}`, { parse_mode: 'Markdown' }).catch(() => {});
+      }, mins * 60 * 1000);
+    });
+
+    bot.command(['chatinfo', 'serverinfo'], async (ctx) => {
+      const chat = ctx.chat;
+      const { id: effectiveId, isLinked, discordId } = getEffectiveId(ctx.from?.id);
+      const bal = getBalance(effectiveId).krylocoins;
+      const title = chat.title || chat.first_name || 'Private Chat';
+      await ctx.reply(
+        `📊 *Chat & Wallet Info*\n\n` +
+        `• *Chat:* ${escMd(title)} (\`${chat.type}\`)\n` +
+        `• *Chat ID:* \`${chat.id}\`\n` +
+        `• *Your User ID:* \`${ctx.from?.id}\`\n` +
+        `• *Discord Link:* ${isLinked ? `Connected (\`${discordId}\`)` : 'Not Linked'}\n` +
+        `• *Balance:* \`${bal.toLocaleString()} KR\``,
+        { parse_mode: 'Markdown' }
+      );
+    });
+
     // 8. Natural Language AI Chat in DMs or when tagged
     bot.on('message:text', async (ctx) => {
       const text = ctx.message.text.trim();
@@ -785,6 +1023,29 @@ export async function initTelegramBot() {
       drop_pending_updates: true,
       onStart: (info) => {
         console.log(`✈️ [Telegram] ✅ Bot connected successfully as @${info.username} (${info.id})!`);
+        bot.api.setMyCommands([
+          { command: 'start', description: 'Open main hub menu' },
+          { command: 'help', description: 'List all Telegram commands' },
+          { command: 'ai', description: 'Ask Krims Neural AI' },
+          { command: 'balance', description: 'Check your KR wallet balance' },
+          { command: 'daily', description: 'Claim daily KR reward' },
+          { command: 'pay', description: 'Send KR to another user' },
+          { command: 'slots', description: 'Spin the KR slot machine' },
+          { command: 'rps', description: 'Play Rock Paper Scissors' },
+          { command: 'trivia', description: 'Play trivia for KR' },
+          { command: '8ball', description: 'Ask the Magic 8-Ball' },
+          { command: 'roll', description: 'Roll a dice' },
+          { command: 'flip', description: 'Flip a coin' },
+          { command: 'aura', description: 'Check an aura score' },
+          { command: 'roast', description: 'Playful roast' },
+          { command: 'compliment', description: 'Wholesome compliment' },
+          { command: 'remind', description: 'Set a quick reminder' },
+          { command: 'chatinfo', description: 'View chat & wallet info' },
+          { command: 'link', description: 'Link your Discord account' },
+          { command: 'name', description: 'Set your preferred nickname' },
+          { command: 'myid', description: 'Show your Telegram ID' },
+          { command: 'ping', description: 'Check bot latency' }
+        ]).catch(() => {});
       }
     }).catch(async (pollingErr) => {
       const errMsg = pollingErr.message || String(pollingErr);
