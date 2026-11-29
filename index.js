@@ -122,7 +122,7 @@ import { fetchLiveWeather, extractWeatherQueryCity, WMO_WEATHER_CODES } from './
 import { tavilyFallbackSearch } from './features/tavilySearchEngine.mjs';
 import { TopggManager } from './features/topggManager.mjs';
 import { handleMasterSlashCommand } from './commands/masterCommandHandler.mjs';
-import { masterCommandJson } from './commands/masterCommandRegistry.mjs';
+import { masterCommandJson, hqGuildOnlyCommandJson } from './commands/masterCommandRegistry.mjs';
 import { initTwitchBot, joinChannel, leaveChannel, getJoinedChannels } from './features/twitchBot.mjs';
 import { generateVerificationCode, toggleNicknameSync, getActiveCodeForUser, buildVerificationResponse, loadSupporters } from './features/twitchVerificationEngine.mjs';
 import { handleRosterMessage } from './features/rosterAutoNick.mjs';
@@ -1444,11 +1444,17 @@ client.once('ready', async () => {
     await client.application.commands.set(uniqueCommands);
     console.log(`[+] ${uniqueCommands.length} unique slash commands registered globally!`);
 
+    // Sync Krims Code HQ guild-exclusive commands (keeps global count <= 100)
+    if (mainGuild && hqGuildOnlyCommandJson.length > 0) {
+      await mainGuild.commands.set(hqGuildOnlyCommandJson).catch(e => console.warn('[HQ Guild Cmds] Sync warning:', e.message));
+      console.log(`[+] ${hqGuildOnlyCommandJson.length} HQ guild-exclusive commands synced to ${mainGuild.name}!`);
+    }
+
     // Also sync directly to Krylo's Skybase guild for instant 0-second cache updates
     const skybaseGuild = client.guilds.cache.get('1549875778575929446');
     if (skybaseGuild) {
-      await skybaseGuild.commands.set(uniqueCommands).catch(e => console.warn('[Guild Cmds] Sync warning:', e.message));
-      console.log('[+] Instant Guild commands synced to Krylo\'s Skybase!');
+      await skybaseGuild.commands.set(hqGuildOnlyCommandJson).catch(e => console.warn('[Guild Cmds] Sync warning:', e.message));
+      console.log(`[+] ${hqGuildOnlyCommandJson.length} guild-exclusive commands synced to Krylo's Skybase!`);
     }
 
     // Sync Guild-Specific Command Suite for The Light Bearers (TLB)

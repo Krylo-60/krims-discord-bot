@@ -1032,11 +1032,28 @@ export const PREFIX_ONLY_COMMANDS = new Set([
 ]);
 
 /**
+ * Niche / server-specific commands moved out of global slash commands into Krims Code HQ guild commands
+ * so global slash command count stays cleanly below Discord's 100-command ceiling.
+ */
+export const GUILD_HQ_ONLY_COMMANDS = new Set([
+  'crew', 'apply', 'startstream', 'genkey', 'devlogs', 'supporters',
+  'verifytwitch', 'cli-key', 'redeem', 'emojis', 'pvp', 'tournament',
+  'challenge', 'bump'
+]);
+
+/**
  * Array of raw JSON definitions ready for Discord REST API registration (curated essential slash commands <= 100)
  */
 export const masterCommandJson = masterCommandBuilders
   .map(cmd => typeof cmd?.toJSON === 'function' ? cmd.toJSON() : cmd)
-  .filter(cmd => !PREFIX_ONLY_COMMANDS.has(cmd.name));
+  .filter(cmd => !PREFIX_ONLY_COMMANDS.has(cmd.name) && !GUILD_HQ_ONLY_COMMANDS.has(cmd.name));
+
+/**
+ * Guild-exclusive slash commands synced to Krims Code HQ & Skybase servers.
+ */
+export const hqGuildOnlyCommandJson = masterCommandBuilders
+  .map(cmd => typeof cmd?.toJSON === 'function' ? cmd.toJSON() : cmd)
+  .filter(cmd => GUILD_HQ_ONLY_COMMANDS.has(cmd.name));
 
 /**
  * Essential, clean slash command whitelist for Custom Community Bots (Mini X, Baby Phoenix, etc.)
