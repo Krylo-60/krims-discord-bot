@@ -28,6 +28,7 @@ import { checkAndTriggerGABroadcast, sendOwnerScheduleOverviewDM, broadcastManua
 import { registerAntiNukeListeners, handleAntiRaidMemberJoin, handleAntiNukeCommand, handleAntiLinkCommand } from './features/antiNukeSecurityEngine.mjs';
 import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand, handleVerifyPanelButton, handleMaintenanceAutoRole } from './features/maintenanceSuiteEngine.mjs';
 import { handleWelcomeGuideCommand, handleWelcomeGuideButton } from './features/welcomeGuideEngine.mjs';
+import { handleFontCommand } from './features/fontStudioEngine.mjs';
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
 import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
 import { handleXmasGiftCommand } from './features/christmasGiftEngine.mjs';
@@ -5593,6 +5594,7 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'backup') return handleBackupCommand(interaction);
   if (commandName === 'verifypanel') return handleVerifyPanelCommand(interaction);
   if (commandName === 'welcomeguide') return handleWelcomeGuideCommand(interaction);
+  if (commandName === 'font') return handleFontCommand(interaction);
   if (commandName === 'appform') return handleAppFormCommand(interaction);
   if (commandName === 'starboard') return handleStarboardCommand(interaction);
   if (commandName === 'snipe') return handleSnipeCommand(interaction);

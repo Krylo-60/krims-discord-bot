@@ -1015,6 +1015,29 @@ export const masterCommandBuilders = [
       )),
 
   new SlashCommandBuilder()
+    .setName('font')
+    .setDescription('🔤 Convert text into Krims Discord Unicode font styles (HQ Preview)')
+    .addStringOption(opt => opt.setName('text').setDescription('Text or channel name to style').setRequired(true))
+    .addStringOption(opt =>
+      opt.setName('style')
+        .setDescription('Font style (default: show all styles)')
+        .addChoices(
+          { name: 'All Styles', value: 'all' },
+          { name: 'Krims Sans (HQ Channels)', value: 'sans' },
+          { name: 'Krims Bold', value: 'bold' },
+          { name: 'Krims Italic', value: 'italic' },
+          { name: 'Krims Mono', value: 'mono' },
+          { name: 'Small Caps', value: 'smallcaps' },
+          { name: 'Krims Script', value: 'script' },
+          { name: 'Double-Struck', value: 'double' },
+          { name: 'Cyber Wide', value: 'fullwidth' }
+        )
+        .setRequired(false)
+    )
+    .addBooleanOption(opt => opt.setName('capitalize').setDescription('Capitalize first letter of each word (default: true)').setRequired(false))
+    .addStringOption(opt => opt.setName('emoji').setDescription('Optional emoji prefix (e.g. ⚡)').setRequired(false)),
+
+  new SlashCommandBuilder()
     .setName('emojis')
     .setDescription('✨ View all official custom Application Emojis available across Krims Code AI!')
 ];
@@ -1038,7 +1061,7 @@ export const PREFIX_ONLY_COMMANDS = new Set([
 export const GUILD_HQ_ONLY_COMMANDS = new Set([
   'crew', 'apply', 'startstream', 'genkey', 'devlogs', 'supporters',
   'verifytwitch', 'cli-key', 'redeem', 'emojis', 'pvp', 'tournament',
-  'challenge', 'bump'
+  'challenge', 'bump', 'font'
 ]);
 
 /**
