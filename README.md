@@ -6,9 +6,9 @@
 
 > **"You run the server. Krims runs the code."**
 
-`v6.0 GA` • `Node.js v24+` • `91 Slash Commands` • `Krims Dedicated Cloud Shards`
+`v6.0 GA` • `Node.js v24+` • `90 Global + 14 HQ Slash Commands` • `Krims Dedicated Cloud Shards`
 
-[**🌐 Web Portal**](https://krims-code.net/) • [**🎛️ Control Dashboard**](https://dash.krims-code.net/) • [**🤖 Free Bot Spawner**](https://krims-code.net/custombot) • [**📖 Wiki & Docs**](https://krims-code.net/wiki) • [**📺 Devlog**](https://krims-code.net/vlog) • [**🗳️ DiscordBotList**](https://discordbotlist.com/bots/krims-code-ai) • [**💬 Support Discord**](https://discord.gg/sYaVJtXgQb)
+[**🌐 Web Portal**](https://www.krims-code.net/) • [**🎛️ Control Dashboard**](https://www.krims-code.net/) • [**🤖 Free Bot Spawner**](https://www.krims-code.net/custombot) • [**💼 Developer Portfolio**](https://www.krims-code.net/portfolio) • [**📖 Wiki & Docs**](https://www.krims-code.net/wiki) • [**📺 Devlog**](https://www.krims-code.net/vlog) • [**💬 Support Discord**](https://discord.gg/u2bpcHe3eC)
 
 </div>
 
@@ -65,13 +65,14 @@
 
 ---
 
-## 📋 Command Overview (`91` Slash Commands & `!` Prefix)
+## 📋 Command Overview (`90` Global + `14` HQ Guild Commands & `!` Prefix)
 Run **`/help`** or **`!help`** in any server to browse the full interactive command directory:
 - **AI & Diagnostics:** `/ask`, `/memory`, `/diagnose`, `/setupbot`, `/translate`, `/ping`, `/uptime`
-- **Moderation & AutoMod:** `/warn`, `/mute`, `/unmute`, `/kick`, `/ban`, `/purge`, `/lockdown`, `/unlock`, `/slowmode`, `/automod`
-- **Leveling & Voting:** `/rank`, `/leaderboard`, `/quests`, `/vote`
-- **Economy & Mini-Games:** `/balance`, `/daily`, `/pay`, `/store`, `/stake`, `/redeem`, `/giveaway`, `/work`, `/duel`, `/pvp`, `/trade`, `/lootbox`
-- **Utilities & Community:** `/help`, `/setwelcome`, `/jtc`, `/counting`, `/status`, `/announce`, `/poll`, `/suggest`, `/ticket`, `/activity`, `/embed`, `/wiki`
+- **Moderation & Security:** `/warn`, `/mute`, `/unmute`, `/kick`, `/ban`, `/purge`, `/lockdown`, `/unlock`, `/slowmode`, `/automod`, `/antinuke`, `/antilink`, `/quickstart`, `/backup`
+- **Onboarding & Community:** `/verifypanel` (`setup`, `autorole`, `welcomeguide`, `roles`), `/appform`, `/starboard`, `/snipe`, `/sticky`, `/youtubealert`, `/trigger`, `/schedule`
+- **Leveling & Voting:** `/rank`, `/leaderboard`, `/quests`, `/vote` (dual-secret Top.gg v2 bot & server webhooks)
+- **Economy & Mini-Games:** `/balance`, `/daily`, `/pay`, `/store`, `/stake`, `/giveaway`, `/work`, `/duel`, `/trade`, `/lootbox`
+- **Telegram Sync Companion:** Synced KR wallet, `/ai`, `/daily`, `/pay`, `/slots`, `/rps`, `/trivia`, `/8ball`, `/roll`, `/flip`, `/aura`, `/remind`, `/chatinfo`
 
 ---
 
@@ -85,7 +86,7 @@ Run **`/help`** or **`!help`** in any server to browse the full interactive comm
 - **Interactive Devlog:** [https://krims-code.net/vlog](https://krims-code.net/vlog)
 - **Live Cloud Status API:** [https://www.krims-code.net/api/status](https://www.krims-code.net/api/status)
 - **DiscordBotList:** [https://discordbotlist.com/bots/krims-code-ai](https://discordbotlist.com/bots/krims-code-ai)
-- **Support Discord:** [https://discord.gg/sYaVJtXgQb](https://discord.gg/sYaVJtXgQb)
+- **Support Discord:** [https://discord.gg/u2bpcHe3eC](https://discord.gg/u2bpcHe3eC)
 - **Support Email:** `support@krims-code.net`
 
 ---

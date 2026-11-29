@@ -113,7 +113,7 @@ async function transcribePcmToText(pcmBuffer) {
 }
 
 /**
- * Generate high-level AI response in signature Krylo & Krishiv Style
+ * Generate high-level AI response in signature Krylo Style
  */
 function queryKrimsAI(prompt) {
   const cleanPrompt = prompt.toLowerCase().trim();
@@ -121,7 +121,7 @@ function queryKrimsAI(prompt) {
   if (cleanPrompt.includes('hello') || cleanPrompt.includes('hi') || cleanPrompt.includes('hey')) {
     return 'Greetings, legend! I am Krims Code AI, custom-built by the Krylo Team. Live 1-on-1 voice mode is active. How can I help you today?';
   }
-  if (cleanPrompt.includes('who created') || cleanPrompt.includes('who made') || cleanPrompt.includes('creator') || cleanPrompt.includes('krishiv')) {
+  if (cleanPrompt.includes('who created') || cleanPrompt.includes('who made') || cleanPrompt.includes('creator')) {
     return 'Krims Code AI was masterfully built and custom-trained by the Krylo Team, founder of Krylo Studios!';
   }
   if (cleanPrompt.includes('krylo') || cleanPrompt.includes('smp') || cleanPrompt.includes('server')) {

@@ -1502,47 +1502,6 @@ client.once('ready', async () => {
     console.error('[-] Failed to register slash commands:', err.message);
   }
 
-  // Automatic Birthday Scheduler for July 24th (Only triggers on exact date: July 24th)
-  let birthdayAnnouncedYear = new Date().getFullYear(); // Safe initialization to prevent retroactive triggers
-  setInterval(async () => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const isJuly24 = ((now.getMonth() + 1) === 7 && now.getDate() === 24); // Month 7 = July // Month 6 = July (0-indexed)
-    if (isJuly24 && birthdayAnnouncedYear !== currentYear) {
-      birthdayAnnouncedYear = currentYear;
-        
-        console.log("[🎂 BIRTHDAY DAEMON] July 24th reached! Triggering Official Birthday Announcement...");
-        try {
-          const guild = await client.guilds.fetch('1524878881918685405');
-          const announceCh = guild.channels.cache.find(c => c.name.includes('announcements') && c.type === ChannelType.GuildText);
-          
-          if (!announceCh) return;
-
-          // Check if birthday announcement ALREADY exists in channel history
-          const recentMsgs = await announceCh.messages.fetch({ limit: 25 }).catch(() => null);
-          const alreadyPosted = recentMsgs && recentMsgs.some(m => 
-            m.embeds && m.embeds.some(e => e.title && e.title.includes("OFFICIALLY KRYLO'S BIRTHDAY"))
-          );
-          if (alreadyPosted) {
-            return; // Already posted in channel, skip!
-          }
-        if (announceCh) {
-          const embed = new EmbedBuilder()
-            .setColor(0xFF007F)
-            .setTitle('🎂🎉 IT IS OFFICIALLY KRYLO\'S BIRTHDAY! 🎉🎂')
-            .setDescription('👑 **HAPPY BIRTHDAY TO KRYLO, THE CREATOR & OWNER OF KRYLOSMP!** 🥳✨\n\nToday is the big day! Everyone raise your swords, celebrate in-game, and claim your free **+1000 KryloCoins** bonus using `/bday` and `/daily`! ⚔️💎🎁')
-            .setThumbnail(client.user.displayAvatarURL())
-            .setFooter({ text: 'KryloSMP Official Birthday Event • July 24th' })
-            .setTimestamp();
-
-          await announceCh.send({ content: '🎉 @everyone **IT IS OFFICIALLY KRYLO\'S BIRTHDAY!** 🎂🎈', embeds: [embed] });
-        }
-      } catch (err) {
-        console.warn("[🎂 BIRTHDAY DAEMON] Failed to send announcement:", err.message);
-      }
-    }
-  }, 60000);
-
   // 24/7 Automated Social News & Real-Player Acquisition Daemon (Runs on Render every 4 hours)
   setInterval(async () => {
     try {
@@ -5303,7 +5262,7 @@ client.on('interactionCreate', async (interaction) => {
         `• All database connections are protected by encrypted SSL connections (TLS 1.3).\n\n` +
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
         `### 🗑️ DATA DELETION REQUESTS:\n` +
-        `Any user or server owner may request total data wipeout at any time by opening a ticket with staff or contacting 71krishivpb@gmail.com.`
+        `Any user or server owner may request total data wipeout at any time by opening a ticket with staff or contacting support@krims-code.net.`
       )
       .addFields(
         { name: '🌐 Full Policy Online', value: '[Privacy Policy Document](https://krims-code.net/privacy)', inline: true },
@@ -6747,7 +6706,7 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
-    const isOwner = (interaction.guild && targetUser.id === interaction.guild.ownerId) || targetUser.username.toLowerCase() === 'krylo' || targetUser.username.toLowerCase() === 'krishiv' || targetUser.id === '1414143825538191373';
+    const isOwner = (interaction.guild && targetUser.id === interaction.guild.ownerId) || targetUser.username.toLowerCase() === 'krylo' || targetUser.id === '1414143825538191373';
     const targetName = isOwner ? 'KRYLO' : targetUser.username;
 
     const bdayEmbed = new EmbedBuilder()
