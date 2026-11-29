@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { 
   EmbedBuilder, 
@@ -359,17 +360,11 @@ export async function handleTopggWebhook(req, res, client) {
   }
 
   const authHeader = req.headers['authorization'];
+  const sigHeader = req.headers['x-topgg-signature'];
   const expectedAuth = process.env.TOPGG_WEBHOOK_AUTH || process.env.TOPGG_AUTH;
   const dblAuth = process.env.DBL_WEBHOOK_AUTH || expectedAuth;
   const isDblPath = req.url && req.url.includes('/api/dbl/webhook');
 
-  // Verify webhook authorization token if configured
-  if (!isDblPath && expectedAuth && authHeader !== expectedAuth) {
-    console.warn('[TopggWebhook] Unauthorized webhook request rejected');
-    res.writeHead(401, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Unauthorized webhook' }));
-    return;
-  }
   if (isDblPath && dblAuth && authHeader && authHeader !== dblAuth) {
     console.warn('[DblWebhook] Unauthorized webhook request rejected');
     res.writeHead(401, { 'Content-Type': 'application/json' });
@@ -381,12 +376,36 @@ export async function handleTopggWebhook(req, res, client) {
   req.on('data', chunk => { body += chunk; });
   req.on('end', async () => {
     try {
+      // Verify Top.gg v1 Authorization header OR Top.gg v2 x-topgg-signature (t=...,v1=...)
+      if (!isDblPath && expectedAuth) {
+        let authorized = authHeader === expectedAuth;
+        if (!authorized && typeof sigHeader === 'string') {
+          const parts = Object.fromEntries(sigHeader.split(',').map(p => p.split('=').map(s => s.trim())));
+          if (parts.t && parts.v1) {
+            const expectedHex = crypto.createHmac('sha256', expectedAuth).update(`${parts.t}.${body}`).digest('hex');
+            const a = Buffer.from(parts.v1, 'utf8');
+            const b = Buffer.from(expectedHex, 'utf8');
+            authorized = a.length === b.length && crypto.timingSafeEqual(a, b);
+          }
+        }
+        if (!authorized) {
+          console.warn('[TopggWebhook] Unauthorized webhook request rejected');
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized webhook' }));
+          return;
+        }
+      }
+
       const payload = JSON.parse(body || '{}');
-      const isDbl = isDblPath || (!!payload.id && !payload.user);
-      const voterId = payload.user || payload.id;
+      const isDbl = isDblPath || (!!payload.id && !payload.user && !payload.data);
+      const voterId =
+        payload.data?.user?.platform_id ||
+        payload.data?.user?.id ||
+        payload.user ||
+        payload.id;
 
       // Test ping or validation check
-      if (!voterId || payload.type === 'test') {
+      if (!voterId || payload.type === 'test' || payload.type === 'webhook.test') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           success: true,
