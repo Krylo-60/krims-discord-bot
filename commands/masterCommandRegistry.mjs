@@ -463,6 +463,52 @@ export const masterCommandBuilders = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 
   new SlashCommandBuilder()
+    .setName('youtubealert')
+    .setDescription('📺 Built-in YouTube upload alerts via free RSS (no third-party bot needed)')
+    .addSubcommand(sub =>
+      sub.setName('setup')
+        .setDescription('Watch a YouTube channel and post new uploads to Discord')
+        .addStringOption(opt => opt.setName('channel_id').setDescription('YouTube Channel ID (starts with UC...)').setRequired(true))
+        .addChannelOption(opt => opt.setName('discord_channel').setDescription('Discord channel to post alerts').setRequired(true))
+        .addRoleOption(opt => opt.setName('ping_role').setDescription('Optional role to ping on upload').setRequired(false))
+        .addStringOption(opt => opt.setName('message').setDescription('Custom message ({video.title}, {video.url})').setRequired(false))
+    )
+    .addSubcommand(sub => sub.setName('status').setDescription('View current YouTube alert configuration'))
+    .addSubcommand(sub => sub.setName('disable').setDescription('Disable YouTube upload alerts'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
+    .setName('trigger')
+    .setDescription('⚡ Auto-responder for custom keyword replies')
+    .addSubcommand(sub =>
+      sub.setName('add')
+        .setDescription('Add a keyword auto-reply')
+        .addStringOption(opt => opt.setName('keyword').setDescription('Trigger keyword or phrase').setRequired(true))
+        .addStringOption(opt => opt.setName('reply').setDescription('Reply message').setRequired(true))
+    )
+    .addSubcommand(sub =>
+      sub.setName('remove')
+        .setDescription('Remove a keyword trigger')
+        .addStringOption(opt => opt.setName('keyword').setDescription('Trigger keyword to remove').setRequired(true))
+    )
+    .addSubcommand(sub => sub.setName('list').setDescription('List all custom triggers in this server'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+
+  new SlashCommandBuilder()
+    .setName('schedule')
+    .setDescription('⏰ Schedule recurring server announcements or vote reminders')
+    .addSubcommand(sub =>
+      sub.setName('add')
+        .setDescription('Schedule a recurring message')
+        .addChannelOption(opt => opt.setName('channel').setDescription('Channel to post in').setRequired(true))
+        .addIntegerOption(opt => opt.setName('interval_hours').setDescription('Repeat every X hours (1-168)').setMinValue(1).setMaxValue(168).setRequired(true))
+        .addStringOption(opt => opt.setName('message').setDescription('Message to post automatically').setRequired(true))
+    )
+    .addSubcommand(sub => sub.setName('status').setDescription('View scheduled announcement'))
+    .addSubcommand(sub => sub.setName('remove').setDescription('Remove scheduled announcement'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
     .setName('devlogs')
     .setDescription('🛠️ Developer audit telemetry and diagnostic logs from the last 3 days (Owner only)')
     .addStringOption(opt =>

@@ -30,6 +30,7 @@ import { handleQuickStartCommand, handleBackupCommand, handleVerifyPanelCommand,
 import { handleAppFormCommand, handleAppFormInteraction } from './features/universalAppFormEngine.mjs';
 import { handleStarboardCommand, handleSnipeCommand, handleStickyCommand, registerCommunityBestListeners } from './features/communityBestFeaturesEngine.mjs';
 import { handleXmasGiftCommand } from './features/christmasGiftEngine.mjs';
+import { handleYouTubeAlertCommand, handleTriggerCommand, handleScheduleCommand, registerServerAutomationListeners } from './features/serverAutomationEngine.mjs';
 import { startKsmpBot } from './features/kryloSmpBotEngine.mjs';
 /**
  * 👑 KRYLOSMP MASTER GOOGLE SHEETS:
@@ -5583,6 +5584,9 @@ client.on('interactionCreate', async (interaction) => {
   if (commandName === 'snipe') return handleSnipeCommand(interaction);
   if (commandName === 'sticky') return handleStickyCommand(interaction);
   if (commandName === 'xmasgift') return handleXmasGiftCommand(interaction);
+  if (commandName === 'youtubealert') return handleYouTubeAlertCommand(interaction);
+  if (commandName === 'trigger') return handleTriggerCommand(interaction);
+  if (commandName === 'schedule') return handleScheduleCommand(interaction);
   if (commandName === 'devlogs') return handleDevLogsCommand(interaction);
   if (commandName === 'updates' || commandName === 'changelog') return handleUpdatesCommand(interaction);
   if (commandName === 'betadrop' || commandName === 'incubate') return await dispatchWeeklyBetaDrop(client);
@@ -13576,6 +13580,7 @@ const token = process.env.DISCORD_TOKEN;
 if (token && token !== 'YOUR_DISCORD_TOKEN') {
   registerAntiNukeListeners(client);
   registerCommunityBestListeners(client);
+  registerServerAutomationListeners(client);
   client.login(token);
 } else {
   console.log('[!] DISCORD_TOKEN is missing or mock. Add a valid Discord Bot Token in the .env file to start the bot.');
