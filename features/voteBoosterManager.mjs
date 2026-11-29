@@ -362,6 +362,11 @@ export async function handleTopggWebhook(req, res, client) {
   const authHeader = req.headers['authorization'];
   const sigHeader = req.headers['x-topgg-signature'];
   const expectedAuth = process.env.TOPGG_WEBHOOK_AUTH || process.env.TOPGG_AUTH;
+  const topggSecrets = [
+    ...(process.env.TOPGG_WEBHOOK_AUTH || '').split(','),
+    ...(process.env.TOPGG_SERVER_WEBHOOK_AUTH || '').split(','),
+    ...(process.env.TOPGG_AUTH || '').split(',')
+  ].map(s => s.trim()).filter(Boolean);
   const dblAuth = process.env.DBL_WEBHOOK_AUTH || expectedAuth;
   const isDblPath = req.url && req.url.includes('/api/dbl/webhook');
 
@@ -377,15 +382,17 @@ export async function handleTopggWebhook(req, res, client) {
   req.on('end', async () => {
     try {
       // Verify Top.gg v1 Authorization header OR Top.gg v2 x-topgg-signature (t=...,v1=...)
-      if (!isDblPath && expectedAuth) {
-        let authorized = authHeader === expectedAuth;
+      if (!isDblPath && topggSecrets.length > 0) {
+        let authorized = topggSecrets.includes(authHeader);
         if (!authorized && typeof sigHeader === 'string') {
           const parts = Object.fromEntries(sigHeader.split(',').map(p => p.split('=').map(s => s.trim())));
           if (parts.t && parts.v1) {
-            const expectedHex = crypto.createHmac('sha256', expectedAuth).update(`${parts.t}.${body}`).digest('hex');
             const a = Buffer.from(parts.v1, 'utf8');
-            const b = Buffer.from(expectedHex, 'utf8');
-            authorized = a.length === b.length && crypto.timingSafeEqual(a, b);
+            authorized = topggSecrets.some((secret) => {
+              const expectedHex = crypto.createHmac('sha256', secret).update(`${parts.t}.${body}`).digest('hex');
+              const b = Buffer.from(expectedHex, 'utf8');
+              return a.length === b.length && crypto.timingSafeEqual(a, b);
+            });
           }
         }
         if (!authorized) {
@@ -398,6 +405,7 @@ export async function handleTopggWebhook(req, res, client) {
 
       const payload = JSON.parse(body || '{}');
       const isDbl = isDblPath || (!!payload.id && !payload.user && !payload.data);
+      const isServerVote = Boolean(payload.guild || payload.data?.guild || payload.type === 'server.vote');
       const voterId =
         payload.data?.user?.platform_id ||
         payload.data?.user?.id ||
@@ -414,7 +422,7 @@ export async function handleTopggWebhook(req, res, client) {
         return;
       }
 
-      const sourceName = isDbl ? 'DiscordBotList' : 'Top.gg';
+      const sourceName = isDbl ? 'DiscordBotList' : (isServerVote ? 'Top.gg Server' : 'Top.gg');
       const nowDay = new Date().getUTCDay();
       const autoWeekend = nowDay === 0 || nowDay === 6 || nowDay === 5;
       console.log(`[VoteWebhook] Received ${sourceName} vote for user: ${voterId}`);
