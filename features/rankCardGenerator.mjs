@@ -132,18 +132,10 @@ export async function generateRankCardBuffer({ user, userStats, rankPos, accentC
   // Calculate level and XP stats
   const totalXp = userStats.xp || 0;
   const levelInfo = calculateLevelFromXp(totalXp);
-  let currentLvl = levelInfo.level || 0;
-  let curXp = levelInfo.currentXp || 0;
-  let reqXp = levelInfo.neededXp || getRequiredXpForLevel(currentLvl) || 100;
-  let rankDisplay = typeof rankPos === 'number' ? rankPos : (parseInt(String(rankPos).replace(/\D/g, '')) || 1);
-
-  // 👑 Supreme Server Owner Showcase (Public Aura & Fire)
-  if (isOwner) {
-    rankDisplay = '#0 (OWNER)';
-    if (currentLvl < 100) currentLvl = 100;
-    curXp = 99999;
-    reqXp = 100000;
-  }
+  const currentLvl = levelInfo.level || 0;
+  const curXp = levelInfo.currentXp || 0;
+  const reqXp = levelInfo.neededXp || getRequiredXpForLevel(currentLvl) || 100;
+  const rankDisplay = typeof rankPos === 'number' ? rankPos : (parseInt(String(rankPos).replace(/\D/g, '')) || 1);
 
   // Stats line: Level: X   XP: Y / Z   Rank: N
   const hasBooster = user?.id && hasActiveVoteBooster(user.id);

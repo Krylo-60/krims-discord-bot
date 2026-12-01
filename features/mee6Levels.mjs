@@ -447,8 +447,8 @@ export async function sendRankCard(context, targetUser = null) {
   try {
     const cardBuffer = await generateRankCardBuffer({
       user,
-      userStats: { ...userStats, isOwner },
-      rankPos: isOwner ? '#0 (OWNER)' : rankPos
+      userStats,
+      rankPos
     });
 
     const attachment = new AttachmentBuilder(cardBuffer, { name: `rank-${user.username}.png` });
@@ -456,9 +456,7 @@ export async function sendRankCard(context, targetUser = null) {
     const voteInfo = getVoteBoosterInfo(user.id);
     const premStatus = getGuildPremiumStatus(guildId);
     let boosterContent = '';
-    if (isOwner) {
-      boosterContent = `👑 **SERVER OWNER** • 🔥 **Supreme Founder Tier Active (3.0x Multiplier)** 🔥`;
-    } else if (premStatus?.isPremium && voteInfo.isActive) {
+    if (premStatus?.isPremium && voteInfo.isActive) {
       boosterContent = `💎 **VIP MEGA BOOST:** \`${premStatus.tierName} (${premStatus.multiplier}x) + Vote (2.0x) = ${(premStatus.multiplier * 2).toFixed(1)}x XP ACTIVE!\` 🔥`;
     } else if (premStatus?.isPremium) {
       boosterContent = `💎 **SERVER VIP BOOST:** \`${premStatus.tierName} (${premStatus.multiplier}x Active)\` • Vote via \`/vote\` for **${(premStatus.multiplier * 2).toFixed(1)}x XP**!`;
