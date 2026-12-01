@@ -11184,9 +11184,9 @@ client.on('messageCreate', async (message) => {
           return;
         }
 
-        // 3. Bad Words / Profanity Filter
+        // 3. Bad Words / Profanity Filter (Local first — zero API exposure)
         const toxicWords = ['nigger', 'nigga', 'faggot', 'retard', 'kike', 'tranny', 'bastard', 'bitch', 'cunt', 'dick', 'whore', 'slut', 'ddos', 'dox', 'wurst client', 'meteor client', 'liquidbounce'];
-        const hasBadWord = toxicWords.some(word => msgContent.includes(word));
+        const hasBadWord = containsAiProfanity(message.content) || toxicWords.some(word => msgContent.includes(word));
         if (hasBadWord) {
           await handleViolation(message, 'profanity or slurs are not allowed', `Filtered Message: ||${message.content}||`);
           return;
@@ -11230,6 +11230,31 @@ client.on('messageCreate', async (message) => {
             await handleViolation(message, 'posting unauthorized external links is not allowed', `Link: \`${blockedUrl}\``);
             return;
           }
+        }
+
+        // 6. AI Context-Aware Auto-Mod (reads server messages for subtle scams, harassment, threats, or coded bypasses)
+        if (message.content.trim().length >= 12) {
+          (async () => {
+            try {
+              const modSys =
+                'You are an automated Discord server Auto-Mod classifier. Analyze the user message ONLY for severe toxicity, harassment, threats, scams, phishing, grooming, or coded rule-breaking. ' +
+                'Normal friendly chat, coding questions, gaming talk, or mild slang is NOT a violation. ' +
+                'Reply ONLY with strict JSON: {"violation":false} or {"violation":true,"reason":"short reason in 4-8 words"}.';
+              const verdictRaw = await geminiDirectAsk(
+                `Analyze this server message: "${message.content.slice(0, 400).replace(/"/g, "'")}"`,
+                modSys,
+                message.guild.name,
+                message.guild.id
+              );
+              const jsonMatch = String(verdictRaw || '').match(/\{[\s\S]*?\}/);
+              if (jsonMatch) {
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (parsed?.violation === true && parsed?.reason) {
+                  await handleViolation(message, String(parsed.reason).slice(0, 120), `AI Auto-Mod Flagged: ||${message.content.slice(0, 180)}||`);
+                }
+              }
+            } catch (_) {}
+          })();
         }
       }
     }
