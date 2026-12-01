@@ -13925,6 +13925,111 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === '/api/guild/build-template') {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST,OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      });
+      return res.end();
+    }
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        try {
+          const payload = JSON.parse(body || '{}');
+          const { guildId, roles = [], categories = [], rulesText = '', welcomeText = '' } = payload;
+          if (!guildId) {
+            res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+            return res.end(JSON.stringify({ error: 'guildId is required' }));
+          }
+          const guild = await client.guilds.fetch(guildId).catch(() => null);
+          if (!guild) {
+            res.writeHead(404, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+            return res.end(JSON.stringify({ error: 'Bot is not in that server yet. Invite Krims Code AI first!' }));
+          }
+
+          await guild.roles.fetch().catch(() => {});
+          await guild.channels.fetch().catch(() => {});
+
+          let createdRoles = 0;
+          let createdChannels = 0;
+          let rulesChannel = null;
+          let welcomeChannel = null;
+
+          for (const r of roles.slice(0, 20)) {
+            const rName = String(r.name || '').trim().slice(0, 80);
+            if (!rName) continue;
+            const exists = guild.roles.cache.find(x => x.name.toLowerCase() === rName.toLowerCase());
+            if (!exists) {
+              await guild.roles.create({
+                name: rName,
+                color: r.color || '#00f2ff',
+                hoist: !!r.hoist,
+                reason: 'Krims Server Builder',
+              }).catch(() => {});
+              createdRoles++;
+            }
+          }
+
+          for (const cat of categories.slice(0, 12)) {
+            const catName = String(cat.name || '').trim().slice(0, 80);
+            if (!catName) continue;
+            let catCh = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catName.toLowerCase());
+            if (!catCh) {
+              catCh = await guild.channels.create({
+                name: catName,
+                type: ChannelType.GuildCategory,
+                reason: 'Krims Server Builder',
+              }).catch(() => null);
+              if (catCh) createdChannels++;
+            }
+
+            for (const ch of (cat.channels || []).slice(0, 15)) {
+              const chName = String(ch.name || '').trim().slice(0, 95);
+              if (!chName) continue;
+              const isVoice = ch.type === 'voice';
+              const targetType = isVoice ? ChannelType.GuildVoice : ChannelType.GuildText;
+              let existingCh = guild.channels.cache.find(c => c.name.toLowerCase() === chName.toLowerCase() && c.type === targetType);
+              if (!existingCh) {
+                existingCh = await guild.channels.create({
+                  name: chName,
+                  type: targetType,
+                  parent: catCh?.id,
+                  reason: 'Krims Server Builder',
+                }).catch(() => null);
+                if (existingCh) createdChannels++;
+              }
+              const norm = chName.normalize('NFKD').toLowerCase();
+              if (!isVoice && existingCh && norm.includes('rule') && !rulesChannel) rulesChannel = existingCh;
+              if (!isVoice && existingCh && norm.includes('welcome') && !welcomeChannel) welcomeChannel = existingCh;
+            }
+          }
+
+          if (rulesChannel && rulesText) {
+            await rulesChannel.send({
+              embeds: [new EmbedBuilder().setColor(0xf59e0b).setTitle(`📜 ${guild.name} • Server Rules`).setDescription(rulesText).setFooter({ text: 'Built with Krims Server Builder' })]
+            }).catch(() => {});
+          }
+          if (welcomeChannel && welcomeText) {
+            await welcomeChannel.send({
+              embeds: [new EmbedBuilder().setColor(0x00f2ff).setTitle(`👋 Welcome to ${guild.name}!`).setDescription(welcomeText).setFooter({ text: 'Built with Krims Server Builder' })]
+            }).catch(() => {});
+          }
+
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+          return res.end(JSON.stringify({ ok: true, guildName: guild.name, createdRoles, createdChannels }));
+        } catch (err) {
+          res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+          return res.end(JSON.stringify({ error: err.message }));
+        }
+      });
+      return;
+    }
+  }
+
   if (url.pathname === '/api/custom-bots') {
     if (req.method === 'GET') {
       try {
