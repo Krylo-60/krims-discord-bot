@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
-import { processTwitchChatCode } from './twitchVerificationEngine.mjs';
+import { processTwitchChatCode, deleteTwitchChatMessage } from './twitchVerificationEngine.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -234,20 +234,29 @@ export async function initTwitchBot(discordClient = null) {
     if (cmd === '!link' || cmd === '!verify' || codeMatch) {
       const targetCode = (cmd === '!link' || cmd === '!verify') ? (args[1] || (codeMatch ? codeMatch[1] : '')) : (codeMatch ? codeMatch[1] : cmd);
       if (targetCode && targetCode.toLowerCase().startsWith('sky-')) {
-        // Auto-delete the message from stream chat so no one else sees or copies the code!
-        if (tags && tags.id && process.env.TWITCH_OAUTH_TOKEN) {
-          try {
-            client.deletemessage(targetChannel, tags.id).catch(() => {});
-          } catch (delErr) {}
+        // Auto-delete the message from stream chat via Twitch Helix API (IRC /delete was removed by Twitch)
+        if (tags && tags.id && tags['room-id'] && process.env.TWITCH_OAUTH_TOKEN) {
+          deleteTwitchChatMessage(tags['room-id'], tags.id).catch(() => {});
         }
 
         try {
           const res = await processTwitchChatCode(username, displayName, targetCode, globalDiscordClient, tags);
           if (res.success) {
-            console.log(`[TwitchBot] ✅ Successfully verified Twitch ${displayName} (Sub: ${res.isSubscribed}) -> Discord @${res.entry.discordTag}`);
-            let replyMsg = res.isSubscribed
-              ? `🎉 @${displayName} Verification successful! Verified as an official Twitch SUBSCRIBER & FOLLOWER! VIP Sub & Follower roles equipped on Discord! 👑🟣`
-              : `🎉 @${displayName} Verification successful! Verified as an official Twitch FOLLOWER! Follower role equipped on Discord! 🟣 (Subscribe on Twitch anytime to unlock the VIP Subbed role!)`;
+            console.log(`[TwitchBot] ✅ Verified Twitch ${displayName} (Sub: ${res.isSubscribed}, Follow: ${res.isFollower} [${res.followerCheckStatus}], Broadcaster: ${res.isBroadcaster}) -> Discord @${res.entry.discordTag}`);
+            let replyMsg;
+            if (res.isSubscribed && res.isFollower) {
+              replyMsg = `🎉 @${displayName} Verification successful! Verified as an official Twitch SUBSCRIBER & FOLLOWER! VIP Sub, Follower & Connected roles equipped on Discord! 👑🟣`;
+            } else if (res.isSubscribed) {
+              replyMsg = `🎉 @${displayName} Verification successful! Verified as an official Twitch SUBSCRIBER! VIP Sub & Connected roles equipped on Discord! 👑🟣`;
+            } else if (res.isFollower) {
+              replyMsg = `🎉 @${displayName} Verification successful! Verified as an official Twitch FOLLOWER! Follower & Connected roles equipped on Discord! 🟣 (Subscribe anytime to unlock the VIP Subbed role!)`;
+            } else if (res.isBroadcaster) {
+              replyMsg = `🟣 @${displayName} Twitch account linked as Channel Broadcaster! Connected role equipped on Discord.`;
+            } else if (res.followerCheckStatus === 'not_following') {
+              replyMsg = `🔗 @${displayName} Twitch account linked (Connected role equipped), but you aren't following yet! Follow the channel & run !link again to unlock the Follower role. 🟣`;
+            } else {
+              replyMsg = `🔗 @${displayName} Twitch account linked (Connected role equipped on Discord)! (Follower check unavailable — bot token needs moderator:read:followers scope.)`;
+            }
             if (res.nicknameStatus === 'blocked_krylo') {
               replyMsg += ` (Note: Discord nickname was kept because 'Krylo' is a protected name)`;
             } else if (res.nicknameStatus === 'updated') {

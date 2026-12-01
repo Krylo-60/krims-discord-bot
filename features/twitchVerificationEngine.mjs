@@ -19,6 +19,173 @@ const YT_SUB_ROLE_ID = '1549918001380331632'; // 🔴 Skybase • Subbed to Kryl
 const WARDEN_DECK_CHANNEL_ID = '1549883558208868373';
 const TWITCH_VERIFY_CHANNEL_ID = '1555933857037951127';
 
+// Cached Twitch OAuth metadata from https://id.twitch.tv/oauth2/validate
+let cachedTwitchAuth = null;
+
+/**
+ * Validate TWITCH_OAUTH_TOKEN with Twitch to discover its matching client_id, user_id, and scopes.
+ */
+export async function getTwitchAuthMeta() {
+  const rawToken = process.env.TWITCH_OAUTH_TOKEN;
+  if (!rawToken) return null;
+  const token = rawToken.replace(/^oauth:/i, '').trim();
+  if (!token) return null;
+
+  const now = Date.now();
+  if (cachedTwitchAuth && cachedTwitchAuth.token === token && now - cachedTwitchAuth.validatedAt < 10 * 60 * 1000) {
+    return cachedTwitchAuth;
+  }
+
+  try {
+    const res = await fetch('https://id.twitch.tv/oauth2/validate', {
+      headers: { Authorization: `OAuth ${token}` }
+    });
+    if (!res.ok) {
+      console.warn(`[TwitchHelix] Token validation failed (${res.status})`);
+      return null;
+    }
+    const data = await res.json();
+    cachedTwitchAuth = {
+      token,
+      clientId: data.client_id || process.env.TWITCH_CLIENT_ID || '',
+      userId: data.user_id ? String(data.user_id) : null,
+      login: data.login || null,
+      scopes: Array.isArray(data.scopes) ? data.scopes : [],
+      validatedAt: now
+    };
+    return cachedTwitchAuth;
+  } catch (err) {
+    console.warn('[TwitchHelix] Token validation error:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Delete a chat message using Twitch Helix API (IRC /delete was removed by Twitch in 2023).
+ */
+export async function deleteTwitchChatMessage(broadcasterId, messageId) {
+  if (!broadcasterId || !messageId) {
+    return { deleted: false, reason: 'missing_ids' };
+  }
+  const auth = await getTwitchAuthMeta();
+  if (!auth || !auth.userId || !auth.clientId) {
+    return { deleted: false, reason: 'no_auth' };
+  }
+  if (!auth.scopes.includes('moderator:manage:chat_messages')) {
+    console.warn('[TwitchHelix] ⚠️ Cannot delete chat message: TWITCH_OAUTH_TOKEN lacks "moderator:manage:chat_messages" scope.');
+    return { deleted: false, reason: 'missing_scope' };
+  }
+
+  try {
+    const url = `https://api.twitch.tv/helix/moderation/chat?broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(auth.userId)}&message_id=${encodeURIComponent(messageId)}`;
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${auth.token}`,
+        'Client-Id': auth.clientId
+      }
+    });
+    if (res.status === 204 || res.ok) {
+      return { deleted: true };
+    }
+    const errText = await res.text().catch(() => '');
+    console.warn(`[TwitchHelix] Delete message failed (${res.status}): ${errText}`);
+    return { deleted: false, reason: `http_${res.status}` };
+  } catch (err) {
+    console.warn('[TwitchHelix] Delete message error:', err.message);
+    return { deleted: false, reason: 'network_error' };
+  }
+}
+
+/**
+ * Verify real Twitch follower & subscriber status via Helix API (and IRC tags for sub fallback).
+ * Never fakes follower or subscriber status.
+ */
+async function verifyTwitchStatus(broadcasterId, chatterUserId, tags, isBroadcaster) {
+  let isFollower = false;
+  let followerCheckStatus = 'unavailable';
+  let isSubscribed = false;
+  let subCheckStatus = 'tags';
+
+  if (isBroadcaster) {
+    // Broadcaster cannot follow or subscribe to their own channel
+    return {
+      isFollower: false,
+      followerCheckStatus: 'broadcaster',
+      isSubscribed: false,
+      subCheckStatus: 'broadcaster'
+    };
+  }
+
+  const auth = await getTwitchAuthMeta();
+
+  // 1. Real Follower Check via Helix /channels/followers
+  if (broadcasterId && chatterUserId && auth && auth.clientId) {
+    if (auth.scopes.includes('moderator:read:followers')) {
+      try {
+        const followUrl = `https://api.twitch.tv/helix/channels/followers?broadcaster_id=${encodeURIComponent(broadcasterId)}&user_id=${encodeURIComponent(chatterUserId)}`;
+        const res = await fetch(followUrl, {
+          headers: {
+            Authorization: `Bearer ${auth.token}`,
+            'Client-Id': auth.clientId
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          isFollower = Array.isArray(data?.data) && data.data.length > 0;
+          followerCheckStatus = isFollower ? 'verified' : 'not_following';
+        } else {
+          const errText = await res.text().catch(() => '');
+          console.warn(`[TwitchHelix] Follower check failed (${res.status}): ${errText}`);
+          followerCheckStatus = 'api_error';
+        }
+      } catch (err) {
+        console.warn('[TwitchHelix] Follower check error:', err.message);
+        followerCheckStatus = 'api_error';
+      }
+    } else {
+      console.warn('[TwitchHelix] ⚠️ Follower check skipped: TWITCH_OAUTH_TOKEN lacks "moderator:read:followers" scope.');
+      followerCheckStatus = 'missing_scope';
+    }
+  }
+
+  // 2. Real Subscriber Check: Helix /subscriptions if channel:read:subscriptions scope is present, else authenticated IRC tags (excluding broadcaster!)
+  if (broadcasterId && chatterUserId && auth && auth.clientId && auth.scopes.includes('channel:read:subscriptions')) {
+    try {
+      const subUrl = `https://api.twitch.tv/helix/subscriptions?broadcaster_id=${encodeURIComponent(broadcasterId)}&user_id=${encodeURIComponent(chatterUserId)}`;
+      const res = await fetch(subUrl, {
+        headers: {
+          Authorization: `Bearer ${auth.token}`,
+          'Client-Id': auth.clientId
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        isSubscribed = Array.isArray(data?.data) && data.data.length > 0;
+        subCheckStatus = 'helix';
+      } else if (res.status === 404) {
+        isSubscribed = false;
+        subCheckStatus = 'helix';
+      }
+    } catch (err) {
+      console.warn('[TwitchHelix] Subscription check error:', err.message);
+    }
+  }
+
+  if (subCheckStatus !== 'helix') {
+    isSubscribed = Boolean(
+      tags && (
+        tags.subscriber === true ||
+        tags.subscriber === '1' ||
+        tags.badges?.subscriber !== undefined ||
+        tags.badges?.founder !== undefined
+      )
+    );
+  }
+
+  return { isFollower, followerCheckStatus, isSubscribed, subCheckStatus };
+}
+
 // In-memory pending map: code -> { code, discordId, discordTag, syncNickname, createdAt, expiresAt }
 let pendingVerifications = new Map();
 
@@ -191,16 +358,18 @@ export async function processTwitchChatCode(twitchUsername, twitchDisplayName, r
   const supporters = loadSupporters();
   const existing = supporters[item.discordId];
 
-  // Detect subscriber status from Twitch chat tags
-  const isSubscribed = Boolean(
+  const broadcasterId = tags?.['room-id'] ? String(tags['room-id']) : null;
+  const chatterUserId = tags?.['user-id'] ? String(tags['user-id']) : null;
+  const isBroadcaster = Boolean(
     tags && (
-      tags.subscriber === true ||
-      tags.subscriber === '1' ||
-      tags.badges?.subscriber !== undefined ||
-      tags.badges?.founder !== undefined ||
-      tags.badges?.broadcaster !== undefined
+      tags.badges?.broadcaster === '1' ||
+      (broadcasterId && chatterUserId && broadcasterId === chatterUserId)
     )
   );
+
+  // Perform real Twitch Helix API verification (never fake Sub or Follower!)
+  const { isSubscribed, isFollower, followerCheckStatus, subCheckStatus } =
+    await verifyTwitchStatus(broadcasterId, chatterUserId, tags, isBroadcaster);
 
   let nicknameStatus = 'none';
   if (item.syncNickname) {
@@ -223,15 +392,21 @@ export async function processTwitchChatCode(twitchUsername, twitchDisplayName, r
       if (guild) {
         memberObj = await guild.members.fetch(item.discordId).catch(() => null);
         if (memberObj) {
-          // 1. Always assign Follower and Connected (Showoff) Roles
-          await memberObj.roles.add(TWITCH_FOLLOW_ROLE_ID).catch(err => {
-            console.error('[TwitchVerification] Error adding follow role:', err.message);
-          });
+          // 1. Always assign Connected (Showoff) Role
           await memberObj.roles.add(TWITCH_CONN_ROLE_ID).catch(err => {
             console.error('[TwitchVerification] Error adding connected role:', err.message);
           });
 
-          // 2. Assign Subbed Role ONLY if verified subscriber
+          // 2. Assign Follower Role ONLY if verified via Twitch Helix API
+          if (isFollower) {
+            await memberObj.roles.add(TWITCH_FOLLOW_ROLE_ID).catch(err => {
+              console.error('[TwitchVerification] Error adding follow role:', err.message);
+            });
+          } else if (followerCheckStatus === 'not_following' && memberObj.roles.cache.has(TWITCH_FOLLOW_ROLE_ID)) {
+            await memberObj.roles.remove(TWITCH_FOLLOW_ROLE_ID).catch(() => {});
+          }
+
+          // 3. Assign Subbed Role ONLY if verified subscriber (never for broadcaster)
           if (isSubscribed) {
             await memberObj.roles.add(TWITCH_SUB_ROLE_ID).catch(err => {
               console.error('[TwitchVerification] Error adding sub role:', err.message);
@@ -266,21 +441,33 @@ export async function processTwitchChatCode(twitchUsername, twitchDisplayName, r
           const wardenDeck = guild.channels.cache.get(WARDEN_DECK_CHANNEL_ID) || await guild.channels.fetch(WARDEN_DECK_CHANNEL_ID).catch(() => null);
           if (wardenDeck) {
             const rolesEquipped = [
-              `<@&${TWITCH_FOLLOW_ROLE_ID}> *(Follower)*`,
               `<@&${TWITCH_CONN_ROLE_ID}> *(Connected Showoff)*`
             ];
+            if (isFollower) {
+              rolesEquipped.unshift(`<@&${TWITCH_FOLLOW_ROLE_ID}> *(Verified Follower)*`);
+            }
             if (isSubscribed) {
               rolesEquipped.unshift(`<@&${TWITCH_SUB_ROLE_ID}> *(⭐ Paid/Prime Subscriber)*`);
             }
 
+            const statusLabel = isSubscribed
+              ? (isFollower ? '⭐ **Active Subscriber & Follower**' : '⭐ **Active Subscriber**')
+              : isBroadcaster
+                ? '👑 **Channel Broadcaster**'
+                : isFollower
+                  ? '🟣 **Verified Follower**'
+                  : followerCheckStatus === 'not_following'
+                    ? '🔗 **Linked Viewer** *(Not Following)*'
+                    : `🔗 **Linked Viewer** *(Follower check: ${followerCheckStatus})*`;
+
             const verifyEmbed = new EmbedBuilder()
-              .setColor(isSubscribed ? 0x9146FF : 0x00D2D3)
+              .setColor(isSubscribed ? 0x9146FF : isFollower ? 0x00D2D3 : 0x5865F2)
               .setTitle('🎉 Twitch Stream Verification Complete! [STAFF AUDIT]')
               .setDescription(
                 `A member has securely linked their Twitch account via live stream chat!\n\n` +
                 `👤 **Discord Member:** <@${item.discordId}> (\`${item.discordTag}\`)\n` +
                 `🟣 **Twitch Account:** [${twitchDisplayName}](https://twitch.tv/${twitchUsername.toLowerCase()})\n` +
-                `💎 **Twitch Status:** ${isSubscribed ? '⭐ **Active Subscriber** (Paid / Prime / Founder)' : '🆓 **Follower / Viewer** (Free)'}\n` +
+                `💎 **Twitch Status:** ${statusLabel}\n` +
                 `🎁 **Equipped Roles:**\n• ${rolesEquipped.join('\n• ')}\n\n` +
                 (item.syncNickname 
                   ? (nicknameStatus === 'updated' 
@@ -310,6 +497,10 @@ export async function processTwitchChatCode(twitchUsername, twitchDisplayName, r
     twitchUsername: twitchUsername.toLowerCase(),
     twitchDisplayName: twitchDisplayName,
     isSubscribed,
+    isFollower,
+    isBroadcaster,
+    followerCheckStatus,
+    subCheckStatus,
     verifiedAt: new Date().toISOString(),
     syncNickname: item.syncNickname,
     nicknameStatus
@@ -341,6 +532,10 @@ export async function processTwitchChatCode(twitchUsername, twitchDisplayName, r
     success: true,
     entry: item,
     isSubscribed,
+    isFollower,
+    isBroadcaster,
+    followerCheckStatus,
+    subCheckStatus,
     twitchUsername,
     twitchDisplayName,
     nicknameStatus
