@@ -2452,7 +2452,7 @@ client.on('interactionCreate', async (interaction) => {
         }
 
         const proofCh = guild.channels.cache.find(c => c.name.includes('sub-proof'));
-        const verifyUrl = `https://krims-code-chatbot.vercel.app/api/youtube-verify?discord_id=${interaction.user.id}`;
+        const verifyUrl = `https://www.krims-code.net/api/youtube-verify?discord_id=${interaction.user.id}`;
 
         const row = new ActionRowBuilder().addComponents(
           new ButtonBuilder()
