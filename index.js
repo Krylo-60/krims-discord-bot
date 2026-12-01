@@ -2189,6 +2189,13 @@ client.on('interactionCreate', async (interaction) => {
           subjectPlaceholder: 'e.g. Minecraft SMP / Community Server / Clan',
           detailsLabel: 'Integration Requirements',
           detailsPlaceholder: 'What custom integrations, roles, or bridges do you need?'
+        },
+        'krims_ticket_partner': {
+          title: 'Partnership Application',
+          subjectLabel: 'Server / Brand Name & Invite Link',
+          subjectPlaceholder: 'e.g. My Server (discord.gg/example) • 500 members',
+          detailsLabel: 'Partnership Pitch & Mutual Benefits',
+          detailsPlaceholder: 'Tell us about your community, bot usage, and what collab you are proposing...'
         }
       };
 
@@ -4449,6 +4456,12 @@ client.on('interactionCreate', async (interaction) => {
           emoji: '⚙️',
           title: 'Server Setup & Integration',
           defaultReason: 'Custom bot integration or SMP bridge setup.'
+        },
+        'modal_krims_ticket_partner': {
+          category: 'partner',
+          emoji: '🤝',
+          title: 'Partnership Application',
+          defaultReason: 'Community partnership or cross-promotion request.'
         }
       };
 
