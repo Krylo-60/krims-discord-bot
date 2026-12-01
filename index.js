@@ -374,7 +374,17 @@ export function sanitizeDiscordFormatting(text) {
 // ════════════════════════════════════════════════════════════
 const fetchLiveOpenMeteoWeather = fetchLiveWeather;
 
+const AI_PROFANITY_REGEX = /\b(fuck(?:ing|ed|er|s)?|shit(?:ty|s|ting)?|bitch(?:es|ing)?|bastard(?:s)?|cunt(?:s)?|dick(?:s|head)?|cock(?:s)?|pussy|whore(?:s)?|slut(?:s)?|asshole(?:s)?|motherfucker(?:s)?|nigg(?:er|a)(?:s)?|faggot(?:s)?|retard(?:ed|s)?|kike(?:s)?|tranny|kill\s*yourself|kys)\b/i;
+
+export function containsAiProfanity(text) {
+  if (!text || typeof text !== 'string') return false;
+  return AI_PROFANITY_REGEX.test(text);
+}
+
 export async function geminiDirectAsk(prompt, systemInstruction = '', guildName = '', guildId = null, userId = null, userName = '', extraContext = '') {
+  if (containsAiProfanity(prompt)) {
+    return '⚠️ **Warning:** Profanity or inappropriate language is not allowed in **Krims Code AI** chat across any bot. Your prompt was blocked before reaching the AI engine — please keep messages clean!';
+  }
   const formattingRule = "\nCRITICAL DISCORD FORMATTING RULE: Discord DOES NOT support LaTeX, KaTeX, or MathJax. NEVER output LaTeX syntax (such as \\boxed{}, \\times, \\frac{}, \\[, \\], or $$). Write all math, formulas, equations, numbers, and calculations in clean plain text and standard Discord markdown (e.g. 100^9 = 10^18 = 1,000,000,000,000,000,000). Never place formulas inside raw square brackets [ ]. Keep answers ultra-clean and easy to read on mobile and desktop.";
 
   const sovereignIdentityRule = 
