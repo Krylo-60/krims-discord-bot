@@ -5097,6 +5097,18 @@ client.on('interactionCreate', async (interaction) => {
 
   if (!interaction.isChatInputCommand()) return;
 
+  // 🛡️ Respect Dashboard per-guild disabledCommands toggles
+  if (interaction.guildId) {
+    const guildCfg = await getCachedGuildConfig(interaction.guildId).catch(() => null);
+    const disabledCmds = Array.isArray(guildCfg?.disabledCommands) ? guildCfg.disabledCommands : [];
+    if (disabledCmds.includes(interaction.commandName)) {
+      return interaction.reply({
+        content: `⛔ **/${interaction.commandName}** is currently disabled on this server in the **Krims Dashboard**.`,
+        ephemeral: true
+      }).catch(() => {});
+    }
+  }
+
   // 🪔 Festive Slash Command: /diwali
   if (interaction.commandName === 'diwali') {
     return await handleDiwaliCommand(interaction, true);
