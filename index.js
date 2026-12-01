@@ -11177,11 +11177,43 @@ client.on('messageCreate', async (message) => {
           return;
         }
 
-        // 2. Anti-Server Advertisement & Invite Link Filter
+        // 2. Anti-Server Advertisement, Invite Links & Nitro/Phishing Scams
         const serverAdRegex = /(discord\.(gg|io|me|li)\/.+|discord(app)?\.com\/invite\/.+|join\s+(?:my|this|another|our|new)\s+server|\.aternos\.me|\.minehut\.gg|\.falix\.gg|insanityz)/i;
+        const scamPhishRegex = /(dlscord|discorcl|disc0rd|steancomunnity|steamcornmunity|free\s*discord\s*nitro|claim\s*your\s*free\s*nitro|airdrop.*crypto|grabify\.link|iplogger\.org|2no\.co)/i;
+        if (scamPhishRegex.test(msgContent)) {
+          if (member && member.moderatable) await member.timeout(300000, 'Auto-Mod: Phishing / Scam Link').catch(() => {});
+          await handleViolation(message, 'phishing, scam links, or IP grabbers are strictly prohibited', `Blocked Scam: ||${message.content.slice(0, 160)}||`);
+          return;
+        }
         if (serverAdRegex.test(msgContent)) {
           await handleViolation(message, 'mentioning or advertising other servers is strictly prohibited', `Content: \`${message.content}\``);
           return;
+        }
+
+        // 2b. Anti-Mass-Mention & Anti-Zalgo / Duplicate Copy-Paste Spam
+        const mentionCount = (message.mentions?.users?.size || 0) + (message.mentions?.roles?.size || 0);
+        if (mentionCount > 5 || message.mentions?.everyone) {
+          await handleViolation(message, 'mass-mentioning users or @everyone is not allowed', `Mentions: \`${mentionCount}\``);
+          return;
+        }
+        const zalgoCount = (message.content.match(/[\u0300-\u036f]/g) || []).length;
+        if (zalgoCount > 12) {
+          await handleViolation(message, 'zalgo or corrupted Unicode text is not allowed', `Combining marks: \`${zalgoCount}\``);
+          return;
+        }
+        if (!globalThis.__krimsDupMap) globalThis.__krimsDupMap = new Map();
+        const dupKey = `${message.guild.id}:${authorId}`;
+        const prevDup = globalThis.__krimsDupMap.get(dupKey);
+        if (prevDup && prevDup.text === msgContent && (now - prevDup.ts) < 15000 && msgContent.length > 4) {
+          prevDup.count += 1;
+          prevDup.ts = now;
+          if (prevDup.count >= 3) {
+            globalThis.__krimsDupMap.delete(dupKey);
+            await handleViolation(message, 'copy-paste duplicate message spam is not allowed', `Repeated: \`${message.content.slice(0, 100)}\``);
+            return;
+          }
+        } else {
+          globalThis.__krimsDupMap.set(dupKey, { text: msgContent, count: 1, ts: now });
         }
 
         // 3. Bad Words / Profanity Filter (Local first — zero API exposure)
