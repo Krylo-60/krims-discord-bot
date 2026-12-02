@@ -15372,3 +15372,19 @@ setInterval(async () => {
 // ═══════════════════════════════════════════════════════════
 startKsmpBot(client).catch(err => console.error('[KSMP Engine Launch Error]:', err.message));
 
+// ═══════════════════════════════════════════════════════════
+// 🛑 GRACEFUL SHUTDOWN (Prevents duplicate replies on Render rolling deploys)
+// ═══════════════════════════════════════════════════════════
+let isShuttingDown = false;
+async function gracefulShutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`[Shutdown] Received ${signal} — disconnecting Discord gateway cleanly...`);
+  try {
+    await client.destroy();
+  } catch (_) {}
+  process.exit(0);
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
