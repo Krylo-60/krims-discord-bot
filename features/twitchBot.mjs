@@ -56,7 +56,7 @@ function loadChannels(defaultChannel) {
   }
 
   if (!Array.isArray(joinedChannels) || joinedChannels.length === 0) {
-    joinedChannels = [defaultChannel ? defaultChannel.toLowerCase() : 'kryloplaysmc'];
+    joinedChannels = [defaultChannel ? defaultChannel.toLowerCase() : 'krylomc'];
     saveChannels();
   } else if (defaultChannel && !joinedChannels.includes(defaultChannel.toLowerCase())) {
     joinedChannels.push(defaultChannel.toLowerCase());
@@ -103,7 +103,7 @@ export function getTwitchBotStatus() {
   const isReady = globalTwitchClient && typeof globalTwitchClient.readyState === 'function' && globalTwitchClient.readyState() === 'OPEN';
   return {
     name: 'Krims Code Twitch',
-    username: process.env.TWITCH_BOT_USERNAME || 'kryloplaysmc',
+    username: process.env.TWITCH_BOT_USERNAME || 'krylomc',
     channels: getJoinedChannels(),
     isOnline: !!isReady,
     status: isReady ? 'ONLINE' : (globalTwitchClient ? globalTwitchClient.readyState() : 'INITIALIZING')
@@ -142,7 +142,7 @@ export async function leaveChannel(channelName) {
 
   if (globalTwitchClient) {
     try {
-      await globalTwitchClient.say(cleanName, `👋 Krims Code is now leaving this channel. Thanks for having me! Type !join in twitch.tv/kryloplaysmc to invite me back anytime.`);
+      await globalTwitchClient.say(cleanName, `👋 Krims Code is now leaving this channel. Thanks for having me! Type !join in twitch.tv/krylomc to invite me back anytime.`);
       await globalTwitchClient.part(cleanName);
       return { success: true, channel: cleanName };
     } catch (e) {
@@ -156,9 +156,9 @@ let globalDiscordClient = null;
 
 export async function initTwitchBot(discordClient = null) {
   if (discordClient) globalDiscordClient = discordClient;
-  const botUsername = process.env.TWITCH_BOT_USERNAME || 'kryloplaysmc';
+  const botUsername = process.env.TWITCH_BOT_USERNAME || 'krylomc';
   const token = process.env.TWITCH_OAUTH_TOKEN;
-  const homeChannel = process.env.TWITCH_CHANNEL || 'kryloplaysmc';
+  const homeChannel = process.env.TWITCH_CHANNEL || 'krylomc';
 
   const initialChannels = loadChannels(homeChannel);
   const formattedToken = token ? (token.startsWith('oauth:') ? token : `oauth:${token}`) : null;
@@ -218,7 +218,7 @@ export async function initTwitchBot(discordClient = null) {
     const username = tags.username.toLowerCase();
     const displayName = tags['display-name'] || username;
     const isBroadcaster = tags.badges?.broadcaster === '1' || username === cleanChannel;
-    const isMod = tags.mod || isBroadcaster || username === 'kryloplaysmc';
+    const isMod = tags.mod || isBroadcaster || username === 'krylomc';
 
     const user = getUser(username);
     user.messages += 1;
@@ -303,13 +303,13 @@ export async function initTwitchBot(discordClient = null) {
         return;
       }
 
-      if (cleanChannel === homeChannel && username !== 'kryloplaysmc' && !args[1]) {
+      if (cleanChannel === homeChannel && username !== 'krylomc' && !args[1]) {
         client.say(targetChannel, `@${displayName} You cannot remove Krims Code from its home channel!`);
         return;
       }
 
       const channelToLeave = (args[1] || cleanChannel).replace('#', '').toLowerCase().trim();
-      client.say(targetChannel, `👋 Krims Code is now leaving #${channelToLeave}. Type !join in twitch.tv/kryloplaysmc anytime to invite me back!`);
+      client.say(targetChannel, `👋 Krims Code is now leaving #${channelToLeave}. Type !join in twitch.tv/krylomc anytime to invite me back!`);
       
       joinedChannels = joinedChannels.filter(c => c !== channelToLeave);
       saveChannels();
@@ -324,7 +324,7 @@ export async function initTwitchBot(discordClient = null) {
       return;
     }
 
-    // 1. AI Chat Co-Host (@kryloplaysmc or !ask)
+    // 1. AI Chat Co-Host (@krylomc or !ask)
     const isBotMentioned = trimmed.toLowerCase().includes(`@${botUsername.toLowerCase()}`);
     if (cmd === '!ask' || isBotMentioned) {
       const prompt = cmd === '!ask' ? args.slice(1).join(' ') : trimmed.replace(new RegExp(`@${botUsername}`, 'gi'), '').trim();

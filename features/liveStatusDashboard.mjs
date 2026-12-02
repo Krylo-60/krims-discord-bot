@@ -105,7 +105,7 @@ export function renderLiveStatusHtml(data) {
   const master = data.masterBot;
   const isOnline = master.isOnline;
   const customCount = data.customBots.count;
-  const twitch = data.fleet?.twitch || { isOnline: false, channels: ['kryloplaysmc'], status: 'INITIALIZING' };
+  const twitch = data.fleet?.twitch || { isOnline: false, channels: ['krylomc'], status: 'INITIALIZING' };
 
   const customBotsHtml = customCount > 0 
     ? data.customBots.list.map(bot => `

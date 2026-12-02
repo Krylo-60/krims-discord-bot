@@ -557,12 +557,12 @@ export function buildVerificationResponse(item) {
       `# \`${item.code}\`\n` +
       `⏳ *Expires <t:${expiresTimestamp}:R> (<t:${expiresTimestamp}:t>)*\n\n` +
       `📋 **How to Verify in 2 Steps:**\n` +
-      `1️⃣ Click **[Open Krylo's Stream Chat](https://twitch.tv/kryloplaysmc)**\n` +
+      `1️⃣ Click **[Open Krylo's Stream Chat](https://twitch.tv/krylomc)**\n` +
       `2️⃣ Send this command in chat: \`!link ${item.code}\` *(or \`!verify ${item.code}\`)*\n\n` +
       `✨ **Roles & Perks Unlocked Instantly:**\n` +
       `• <@&${TWITCH_FOLLOW_ROLE_ID}> — **Twitch Follower** *(Free for following!)*\n` +
       `• <@&${TWITCH_CONN_ROLE_ID}> — **Twitch Connected** *(Showcase badge on profile!)*\n` +
-      `⭐ **[Twitch Subscribers](https://www.twitch.tv/subs/kryloplaysmc)** also receive <@&${TWITCH_SUB_ROLE_ID}> with **direct \`@Krylo\` ping privilege**!\n\n` +
+      `⭐ **[Twitch Subscribers](https://www.twitch.tv/subs/krylomc)** also receive <@&${TWITCH_SUB_ROLE_ID}> with **direct \`@Krylo\` ping privilege**!\n\n` +
       `🏷️ **Server Nickname Sync:** ${item.syncNickname ? '🟢 **ENABLED**' : '⚪ **DISABLED**'}\n` +
       `*(When enabled, your Discord nickname syncs to your Twitch name. Names containing "Krylo" are protected.)*`
     )
@@ -573,7 +573,7 @@ export function buildVerificationResponse(item) {
     new ButtonBuilder()
       .setLabel('🟣 Open Twitch Stream')
       .setStyle(ButtonStyle.Link)
-      .setURL('https://twitch.tv/kryloplaysmc'),
+      .setURL('https://twitch.tv/krylomc'),
     new ButtonBuilder()
       .setCustomId(`btn_twitch_toggle_nick_${item.discordId}`)
       .setLabel(item.syncNickname ? '🏷️ Nickname Sync: ON' : '🏷️ Nickname Sync: OFF')

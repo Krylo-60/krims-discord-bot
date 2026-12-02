@@ -83,7 +83,7 @@ const DEFAULT_SERVER_FACTS = {
   // Krylo\'s Skybase Community Server
   '1549875778575929446': [
     { key: 'server_name', value: 'Krylo\'s Skybase — Official community and video production studio created by Krylo.' },
-    { key: 'content_creator', value: 'Krylo (Twitch: https://twitch.tv/kryloplaysmc) — Minecraft streamer and video director.' },
+    { key: 'content_creator', value: 'Krylo (Twitch: https://twitch.tv/krylomc) — Minecraft streamer and video director.' },
     { key: 'film_crew', value: 'Skybase Film Crew auditions take place in #🎬・𝖢𝗋𝖾𝗐-apply. Members can apply to build and star in YouTube cinematic videos.' }
   ]
 };

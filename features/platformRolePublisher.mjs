@@ -60,8 +60,8 @@ export async function syncRolesChannelEmbed(token) {
     // Build the supporter field dynamically with public connected badges
     let supporterValue = 
       `<@&1549918001380331632> ↠ Verified subscribers to **[Krylo on YouTube](https://www.youtube.com/@krylomcyt?sub_confirmation=1)**.\n` +
-      `<@&${TWITCH_SUB_ROLE_ID}> ↠ Verified subscribers to **[Krylo on Twitch](https://twitch.tv/kryloplaysmc)** *(👑 Hoisted VIP + 500 KC)*.\n` +
-      `<@&1555976589336903696> ↠ Verified followers of **[kryloplaysmc](https://twitch.tv/kryloplaysmc)** on Twitch.\n` +
+      `<@&${TWITCH_SUB_ROLE_ID}> ↠ Verified subscribers to **[Krylo on Twitch](https://twitch.tv/krylomc)** *(👑 Hoisted VIP + 500 KC)*.\n` +
+      `<@&1555976589336903696> ↠ Verified followers of **[krylomc](https://twitch.tv/krylomc)** on Twitch.\n` +
       `<@&1549916920629825686> ↠ Dedicated Krylo fans & supporters.\n\n` +
       `🚨 **ZERO-TOLERANCE @KRYLO PING POLICY:**\n` +
       `⛔ **ONLY Level 30+ (<@&1549881446251106426>) & Twitch VIP Subs (<@&${TWITCH_SUB_ROLE_ID}>) can @Krylo!**\n` +
@@ -130,7 +130,7 @@ export async function syncRolesChannelEmbed(token) {
             type: 2, // BUTTON
             style: 5, // LINK
             label: '🎮 Krylo on Twitch',
-            url: 'https://twitch.tv/kryloplaysmc'
+            url: 'https://twitch.tv/krylomc'
           }
         ]
       }

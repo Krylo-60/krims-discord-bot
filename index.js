@@ -2538,7 +2538,7 @@ client.on('interactionCreate', async (interaction) => {
       return await interaction.reply({
         content: 
           `🟣 **Why is Twitch Verification in Beta?**\n\n` +
-          `Krylo is currently setting up custom stream graphics, overlays, and video project schedules before doing the first official live stream on Twitch (**kryloplaysmc**)!\n\n` +
+          `Krylo is currently setting up custom stream graphics, overlays, and video project schedules before doing the first official live stream on Twitch (**krylomc**)!\n\n` +
           `By dropping a follow and verifying now during the **Beta**, you lock in early founder perks, the hoisted **🟣 Skybase • Subbed to Krylo on Twitch** role, and starting bonus KryloCoins in chat before the first stream begins! 🚀`,
         ephemeral: true
       });
@@ -4616,7 +4616,7 @@ client.on('interactionCreate', async (interaction) => {
           .setColor(0x9146FF)
           .setTitle('🎉 Twitch Follow Verified! [BETA]')
           .setDescription(
-            `Welcome aboard, **${twitchUser}**! You have officially verified your support for **[kryloplaysmc](https://twitch.tv/kryloplaysmc)**!\n\n` +
+            `Welcome aboard, **${twitchUser}**! You have officially verified your support for **[krylomc](https://twitch.tv/krylomc)**!\n\n` +
             `**🎁 Roles Equipped to Your Profile:**\n` +
             `• <@&${TWITCH_SUB_ROLE_ID}> — Hoisted with pride near the top of the member list!\n` +
             `• <@&${TWITCH_CONN_ROLE_ID}> — Verified badge showcased on your Discord profile.\n\n` +
