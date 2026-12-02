@@ -1,3 +1,4 @@
+import { generateAndSendTranscript } from './ticketTranscriptEngine.mjs';
 import { 
   EmbedBuilder, 
   ActionRowBuilder, 
@@ -1209,8 +1210,16 @@ export async function handleWelcomeTicketInteraction(interaction) {
     }
 
     await interaction.reply({
-      content: '🔒 **Closing Channel...** This ticket will be safely deleted in **5 seconds**. Thank you!'
+      content: '🔒 **Closing Channel...** Generating private 14-day transcript and deleting in **5 seconds**. Thank you!'
     });
+
+    const openerIdMatch = customId.match(/ticket_close_(\d{15,22})/);
+    await generateAndSendTranscript({
+      channel: ch,
+      guild: interaction.guild,
+      closedByUser: interaction.user,
+      openerIdHint: openerIdMatch ? openerIdMatch[1] : null
+    }).catch(() => {});
 
     setTimeout(async () => {
       try {

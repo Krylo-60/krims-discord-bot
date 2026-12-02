@@ -1,3 +1,4 @@
+import { generateAndSendTranscript } from './ticketTranscriptEngine.mjs';
 import {
   Client,
   GatewayIntentBits,
@@ -1581,9 +1582,14 @@ ksmpClient.on('interactionCreate', async interaction => {
       // Confirm close
       if (interaction.customId === 'btn_ksmp_confirm_close') {
         await interaction.update({
-          content: '🔒 Ticket confirmed closed. Deleting channel in 5 seconds...',
+          content: '🔒 Ticket confirmed closed. Generating 14-day transcript and deleting channel in 5 seconds...',
           components: []
         });
+        await generateAndSendTranscript({
+          channel: interaction.channel,
+          guild: interaction.guild,
+          closedByUser: interaction.user
+        }).catch(() => {});
         await interaction.channel.send(`🔒 **Ticket closed by <@${interaction.user.id}>. This channel will self-destruct in 5 seconds...**`).catch(() => {});
         setTimeout(() => {
           interaction.channel.delete('Ticket closed by user').catch(() => {});

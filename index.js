@@ -58,6 +58,7 @@ import { getLocatorColor } from './features/locatorBarEngine.mjs';
 import { handleMessageXp, sendRankCard, handleRankCommand, startVoiceLevelTicker, handleVoiceStateUpdate, getUserLevel, handleLeaderboardButton, handlePrefixLeaderboard, buildLeaderboardPayload } from './features/mee6Levels.mjs';
 import { afkUsers, handleMute, handleUnmute, handleKick, handleBan, handleLockdown, handleSlowmode, handleAfk, handleRemindMe, handleEmbedBuilder } from './features/dynoModSystem.mjs';
 import { handleDevLogsCommand } from './features/devAuditLogger.mjs';
+import { generateAndSendTranscript } from './features/ticketTranscriptEngine.mjs';
 import { getFalixStatus, sendFalixPowerSignal, sendFalixCommand } from './falixServerEngine.mjs';
 import { deliverStoreItem, STORE_CATALOG } from './storeDeliveryEngine.mjs';
 import { setPlayerVerification, getPlayer, getPlayerByIgn, addCoins, removeCoins, getBalance, claimDaily, transferCoins, getCustomBotById, setCustomBotPassword, updateCustomBotConfig, logCustomBotEvent, getCustomBotLogs, db, waitForNeonSync, recordLemonSqueezyOrder, getBotOrder, getUserBotOrders, saveGuildSettings, getGuildSettings } from './databaseEngine.mjs';
@@ -3490,7 +3491,12 @@ client.on('interactionCreate', async (interaction) => {
 
     if (customId === 'close_ticket') {
       try {
-        await interaction.reply({ content: '🔒 **Closing ticket...** This channel will be deleted in 5 seconds.' });
+        await interaction.reply({ content: '🔒 **Closing ticket...** Generating 14-day transcript and deleting in 5 seconds.' });
+        await generateAndSendTranscript({
+          channel: interaction.channel,
+          guild: interaction.guild,
+          closedByUser: interaction.user
+        }).catch(() => {});
         await closeTicketInGoogleSheet(interaction.channel.id).catch(() => {});
         setTimeout(async () => {
           await interaction.channel.delete().catch(() => {});
@@ -7636,7 +7642,12 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
-    await interaction.reply("🔒 **Support ticket resolved. Deleting channel in 5 seconds...**");
+    await interaction.reply("🔒 **Support ticket resolved. Generating 14-day transcript and deleting channel in 5 seconds...**");
+    await generateAndSendTranscript({
+      channel: interaction.channel,
+      guild: interaction.guild,
+      closedByUser: interaction.user
+    }).catch(() => {});
 
     if (interaction.guild && interaction.guild.id === '1524878881918685405') {
       try {
@@ -11600,7 +11611,12 @@ client.on('messageCreate', async (message) => {
   // Command: !close
   if (content.toLowerCase() === botPrefix + 'close' || content.toLowerCase() === '!close') {
     if (message.channel.name.startsWith('ticket-')) {
-      await message.reply("🔒 **Support ticket resolved. Deleting channel in 5 seconds...**");
+      await message.reply("🔒 **Support ticket resolved. Generating 14-day transcript and deleting channel in 5 seconds...**");
+      await generateAndSendTranscript({
+        channel: message.channel,
+        guild: message.guild,
+        closedByUser: message.author
+      }).catch(() => {});
       
       if (message.guild && message.guild.id === '1524878881918685405') {
         try {
