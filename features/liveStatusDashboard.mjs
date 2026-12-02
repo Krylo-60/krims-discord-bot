@@ -853,13 +853,7 @@ export function renderLiveStatusHtml(data) {
       </div>
     </section>
 
-    <!-- Custom Bots Fleet -->
-    <section class="custom-bots-section">
-      <h2 class="section-title">👥 Custom Spawned Bot Fleet (${customCount})</h2>
-      <div id="customBotsContainer">
-        ${customBotsHtml}
-      </div>
-    </section>
+    <!-- Custom Bots Fleet hidden for user & server privacy -->
   </div>
 
   <footer>
