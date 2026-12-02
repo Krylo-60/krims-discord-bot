@@ -59,6 +59,7 @@ import { handleMessageXp, sendRankCard, handleRankCommand, startVoiceLevelTicker
 import { afkUsers, handleMute, handleUnmute, handleKick, handleBan, handleLockdown, handleSlowmode, handleAfk, handleRemindMe, handleEmbedBuilder } from './features/dynoModSystem.mjs';
 import { handleDevLogsCommand } from './features/devAuditLogger.mjs';
 import { generateAndSendTranscript } from './features/ticketTranscriptEngine.mjs';
+import { startServerStatCounters, handleStatCountersPrefix } from './features/serverStatCounters.mjs';
 import { getFalixStatus, sendFalixPowerSignal, sendFalixCommand } from './falixServerEngine.mjs';
 import { deliverStoreItem, STORE_CATALOG } from './storeDeliveryEngine.mjs';
 import { setPlayerVerification, getPlayer, getPlayerByIgn, addCoins, removeCoins, getBalance, claimDaily, transferCoins, getCustomBotById, setCustomBotPassword, updateCustomBotConfig, logCustomBotEvent, getCustomBotLogs, db, waitForNeonSync, recordLemonSqueezyOrder, getBotOrder, getUserBotOrders, saveGuildSettings, getGuildSettings } from './databaseEngine.mjs';
@@ -1385,6 +1386,11 @@ client.once('ready', async () => {
   startAutoUpdater();
   startDynamicStatsUpdater();
   startVoiceLevelTicker(client);
+  try {
+    startServerStatCounters(client);
+  } catch (scErr) {
+    console.warn('[StatCounters] Start notice:', scErr.message);
+  }
   updateBotPresence();
   setInterval(updateBotPresence, 30 * 1000);
   aiOperator.client = client;
@@ -11605,6 +11611,13 @@ client.on('messageCreate', async (message) => {
     setTimeout(async () => {
       await endCurrentDuel(guild, duelChannel);
     }, 3000);
+    return;
+  }
+
+  // Command: !statcounters [setup|refresh|disable]
+  if (content.toLowerCase().startsWith(botPrefix + 'statcounters') || content.toLowerCase().startsWith('!statcounters')) {
+    const args = content.trim().split(/\s+/).slice(1);
+    await handleStatCountersPrefix(message, args).catch((e) => console.warn('[StatCounters]', e.message));
     return;
   }
 
