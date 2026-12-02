@@ -385,7 +385,7 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
   if (containsAiProfanity(prompt)) {
     return '⚠️ **Warning:** Profanity or inappropriate language is not allowed in **Krims Code AI** chat across any bot. Your prompt was blocked before reaching the AI engine — please keep messages clean!';
   }
-  const formattingRule = "\nCRITICAL DISCORD FORMATTING RULE: Discord DOES NOT support LaTeX, KaTeX, or MathJax. NEVER output LaTeX syntax (such as \\boxed{}, \\times, \\frac{}, \\[, \\], or $$). Write all math, formulas, equations, numbers, and calculations in clean plain text and standard Discord markdown (e.g. 100^9 = 10^18 = 1,000,000,000,000,000,000). Never place formulas inside raw square brackets [ ]. Keep answers ultra-clean and easy to read on mobile and desktop.";
+  const formattingRule = "\nCRITICAL DISCORD FORMATTING RULE: Discord DOES NOT support Markdown tables (| col | col |), horizontal rules (---), LaTeX, KaTeX, or MathJax. NEVER output pipe tables (| ... |), NEVER output '---' divider lines, and NEVER output LaTeX syntax (such as \\boxed{}, \\times, \\frac{}, \\[, \\], or $$). Instead, ALWAYS format responses using clean Discord-native markdown: use '### Section Title' headers, crisp bullet points ('• **Label** — concise point') or numbered lists, inline backticks for commands (e.g. `/help`), and '> ' blockquotes for callouts/tips. Write all math/formulas in clean plain text. Never invent or hallucinate fake slash commands. Keep every response sleek, scannable, and easy to read on both Discord mobile and desktop.";
 
   const sovereignIdentityRule = 
     "\n• SOVEREIGN AI IDENTITY & CONFIDENTIALITY (ABSOLUTE LAW):\n" +
