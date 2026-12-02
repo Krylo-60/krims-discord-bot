@@ -11990,6 +11990,77 @@ client.on('messageCreate', async (message) => {
     return getVoiceStatus(message);
   }
 
+  // Natural-language staff actions: "@Krims delete this", "krims purge 10", "krims lock this"
+  if (!isDM && message.guild) {
+    const mentionedBot = Boolean(client.user && message.mentions.has(client.user) && !message.mentions.everyone);
+    const cleanedNL = content
+      .replace(client.user ? new RegExp(`<@!?${client.user.id}>`, 'g') : /$^/, '')
+      .replace(/^krims(?:\s+code)?(?:\s+ai)?[\s,:-]*/i, '')
+      .trim()
+      .toLowerCase();
+    const addressedKrims = mentionedBot || /^krims\b/i.test(content.trim());
+
+    if (addressedKrims && cleanedNL) {
+      const isStaff =
+        message.author.id === '1414143825538191373' ||
+        message.author.id === message.guild.ownerId ||
+        message.member?.permissions?.has(PermissionFlagsBits.ManageMessages) ||
+        message.member?.permissions?.has(PermissionFlagsBits.Administrator);
+
+      // 1. Delete replied-to message ("delete this", "delete that", "remove this", "delete")
+      if (/^(please\s+)?(delete|remove|del)(\s+(this|that|it|message|msg))?$/i.test(cleanedNL)) {
+        if (!isStaff) {
+          const warn = await message.reply('❌ You need `Manage Messages` permission to delete messages.').catch(() => null);
+          if (warn) setTimeout(() => warn.delete().catch(() => {}), 4000);
+          return;
+        }
+        if (message.reference?.messageId) {
+          const targetMsg = await message.channel.messages.fetch(message.reference.messageId).catch(() => null);
+          if (targetMsg) await targetMsg.delete().catch(() => {});
+          await message.delete().catch(() => {});
+          return;
+        } else {
+          const tip = await message.reply('ℹ️ Reply to the message you want me to delete and say `delete this`, or say `purge 5`.').catch(() => null);
+          if (tip) setTimeout(() => tip.delete().catch(() => {}), 5000);
+          return;
+        }
+      }
+
+      // 2. Purge last N messages ("purge 10", "delete last 10", "clear 10")
+      const purgeMatch = cleanedNL.match(/^(?:please\s+)?(?:purge|clear|delete\s+(?:last\s+)?)\s*(\d{1,3})(?:\s+messages?)?$/i);
+      if (purgeMatch) {
+        if (!isStaff) {
+          const warn = await message.reply('❌ You need `Manage Messages` permission to purge messages.').catch(() => null);
+          if (warn) setTimeout(() => warn.delete().catch(() => {}), 4000);
+          return;
+        }
+        const amount = Math.min(Math.max(parseInt(purgeMatch[1], 10), 1), 100);
+        await message.delete().catch(() => {});
+        const deleted = await message.channel.bulkDelete(amount, true).catch(() => null);
+        const notice = await message.channel.send(`🧹 Deleted **${deleted ? deleted.size : 0}** message(s).`).catch(() => null);
+        if (notice) setTimeout(() => notice.delete().catch(() => {}), 3000);
+        return;
+      }
+
+      // 3. Lock / Unlock channel ("lock this", "lock channel", "unlock this")
+      if (/^(please\s+)?(lock|unlock)(\s+(this|the)?\s*channel|\s+this)?$/i.test(cleanedNL)) {
+        const canManageCh =
+          message.author.id === '1414143825538191373' ||
+          message.author.id === message.guild.ownerId ||
+          message.member?.permissions?.has(PermissionFlagsBits.ManageChannels) ||
+          message.member?.permissions?.has(PermissionFlagsBits.Administrator);
+        if (!canManageCh) {
+          return message.reply('❌ You need `Manage Channels` permission to lock/unlock channels.').catch(() => {});
+        }
+        const shouldLock = cleanedNL.includes('lock') && !cleanedNL.includes('unlock');
+        await message.channel.permissionOverwrites.edit(message.guild.roles.everyone, {
+          SendMessages: shouldLock ? false : null
+        }).catch(() => {});
+        return message.reply(shouldLock ? '🔒 **Channel locked.**' : '🔓 **Channel unlocked.**').catch(() => {});
+      }
+    }
+  }
+
   // Determine if it is a Chat Prompt using dynamic prefix
   let isPrompt = false;
   let prompt = '';
@@ -12017,6 +12088,29 @@ client.on('messageCreate', async (message) => {
   } else if (isDM && !content.startsWith('!')) {
     isPrompt = true;
     prompt = content;
+  }
+
+  // Never auto-chat in Announcement or read-only info channels
+  if (isPrompt && !isDM && message.channel) {
+    const chType = message.channel.type;
+    const normChName = (message.channel.name || '')
+      .normalize('NFKD')
+      .replace(/[\u{1D400}-\u{1D7FF}]/gu, (ch) => {
+        const cp = ch.codePointAt(0);
+        if (cp >= 0x1D5A0 && cp <= 0x1D5B9) return String.fromCodePoint(cp - 0x1D5A0 + 65);
+        if (cp >= 0x1D5BA && cp <= 0x1D5D3) return String.fromCodePoint(cp - 0x1D5BA + 97);
+        if (cp >= 0x1D5D4 && cp <= 0x1D5ED) return String.fromCodePoint(cp - 0x1D5D4 + 65);
+        if (cp >= 0x1D5EE && cp <= 0x1D607) return String.fromCodePoint(cp - 0x1D5EE + 97);
+        return ch;
+      })
+      .toLowerCase();
+    const isBlockedInfoChannel =
+      chType === ChannelType.GuildAnnouncement ||
+      chType === 5 ||
+      /announcement|bot-update|krylo-upload|rules|roles|welcome/.test(normChName);
+    if (isBlockedInfoChannel) {
+      return;
+    }
   }
 
   if (isPrompt) {
