@@ -13540,7 +13540,20 @@ async function handleTicketMessage(message) {
   if (message.author.bot) return;
 
   // Guard 2: Restrict updates/actions strictly to ticket channels
-  if (!message.guild || !message.channel.name.startsWith('ticket-')) {
+  const chNameLower = (message.channel?.name || '').toLowerCase();
+  const isTicketCh =
+    chNameLower.startsWith('ticket-') ||
+    chNameLower.startsWith('dev-ticket-') ||
+    chNameLower.startsWith('support-') ||
+    chNameLower.startsWith('bug-') ||
+    chNameLower.startsWith('feature-') ||
+    chNameLower.startsWith('setup-') ||
+    chNameLower.startsWith('staff-app-') ||
+    chNameLower.startsWith('mod-app-') ||
+    chNameLower.startsWith('clan-ticket-') ||
+    message.channel?.parent?.name?.toLowerCase().includes('ticket') ||
+    message.channel?.parent?.name?.toLowerCase().includes('support');
+  if (!message.guild || !isTicketCh) {
     return;
   }
 
@@ -13620,12 +13633,83 @@ async function handleTicketMessage(message) {
       : "You are Krims Support AI, the official support assistant for the community server. " +
         "If the server owners and admin roles are offline, explain that the owners and staff are offline right now, but reassure them you (Krims) are actively assisting them and logging all details to brief the owners and staff team the moment they come online. Never refer to Krylo as a mod; the server founders/owners are the leadership.";
 
+    // 1. Smart Triage: Categorize & decide EASY (AI solves) vs NEEDS_HUMAN (Krylo & team solve)
+    const recentForTriage = await message.channel.messages.fetch({ limit: 15 }).catch(() => null);
+    const botAlreadyReplied = Boolean(recentForTriage && recentForTriage.some((m) => m.author.id === client.user.id && !m.embeds?.length && m.content.includes('AI First-Response')));
+    const alreadyTriagedHuman = Boolean(recentForTriage && recentForTriage.some((m) => m.author.id === client.user.id && (m.content.includes('Escalation Alert') || m.content.includes('Krylo and his team'))));
+
+    let triage = { difficulty: 'EASY', category: 'General Support', summary: message.content.slice(0, 140) };
+    try {
+      const triagePrompt =
+        `Classify this Discord support ticket message into JSON ONLY (no markdown, no extra text).\n` +
+        `Message: "${message.content.slice(0, 800)}"\n` +
+        `Bot already tried answering once: ${botAlreadyReplied}\n\n` +
+        `Rules:\n` +
+        `- difficulty: "EASY" ONLY if it is a simple general question, command usage, or basic info AI can answer directly AND bot has not already failed to solve it. Otherwise "NEEDS_HUMAN" (bugs, custom bot tokens/errors, billing/Pro, role/verification issues, partnerships, staff/dev apps, appeals, or user asking for a human/Krylo).\n` +
+        `- category: one of "Bug Report", "Custom Bot", "Billing & Pro", "Verification & Roles", "Partnership", "Staff / Dev App", "Moderation / Appeal", "General Support".\n` +
+        `- summary: 1 short sentence summarizing what the user needs.\n` +
+        `Output exact JSON: {"difficulty":"EASY"|"NEEDS_HUMAN","category":"...","summary":"..."}`;
+
+      let rawTriage = null;
+      if (geminiClient) {
+        rawTriage = await geminiDirectAsk(triagePrompt, 'Output valid JSON only. No markdown fences.');
+      }
+      if (rawTriage) {
+        const jsonMatch = rawTriage.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (parsed.difficulty === 'EASY' || parsed.difficulty === 'NEEDS_HUMAN') triage.difficulty = parsed.difficulty;
+          if (parsed.category) triage.category = String(parsed.category).slice(0, 40);
+          if (parsed.summary) triage.summary = String(parsed.summary).slice(0, 180);
+        }
+      }
+    } catch (_) {}
+
+    if (botAlreadyReplied || /\b(human|krylo|staff|admin|owner|didn'?t work|still broken|not working)\b/i.test(message.content)) {
+      triage.difficulty = 'NEEDS_HUMAN';
+    }
+
+    if (triage.difficulty === 'NEEDS_HUMAN') {
+      if (!alreadyTriagedHuman) {
+        await message.reply(
+          `🏷️ **Category:** \`${triage.category}\`\n` +
+          `🤝 **Human Support Needed:** I can't solve this one as it needs a human — **Krylo and his team** will solve this and respond shortly!`
+        ).catch(() => {});
+
+        // Tag channel topic with category for Krylo
+        if (typeof message.channel.setTopic === 'function') {
+          const prevTopic = (message.channel.topic || '').replace(/\[Category:[^\]]+\]\s*/i, '');
+          await message.channel.setTopic(`[Category: ${triage.category} | Needs Human] ${prevTopic}`.slice(0, 1024)).catch(() => {});
+        }
+
+        // Notify staff / Krylo in log channel
+        const logCh = message.guild.channels.cache.find((c) => {
+          if (!c.isTextBased?.() || c.id === message.channel.id) return false;
+          const n = (c.name || '').toLowerCase();
+          return n.includes('support-log') || n.includes('warden-deck') || n.includes('support-chat') || n.includes('ticket-log');
+        });
+        if (logCh) {
+          const triageEmbed = new EmbedBuilder()
+            .setColor(0xF59E0B)
+            .setTitle(`🎫 Ticket Needs Human — ${triage.category}`)
+            .setDescription(
+              `**Ticket:** <#${message.channel.id}>\n` +
+              `**User:** <@${message.author.id}>\n` +
+              `**Category:** \`${triage.category}\`\n` +
+              `**Summary:** ${triage.summary}`
+            )
+            .setTimestamp();
+          await logCh.send({ content: '<@1414143825538191373>', embeds: [triageEmbed] }).catch(() => {});
+        }
+      }
+      return;
+    }
+
+    // 2. EASY ticket: AI responds first with the answer + category tag
     let history = conversationHistory.get(message.channel.id) || [];
-    
-    // Try Gemini 3.5 Flash-Lite direct first for faster ticket responses
     let answerResult = { ok: false, response: null };
     if (geminiClient) {
-      const directAnswer = await geminiDirectAsk(message.content, ticketSystemInstruction);
+      const directAnswer = await geminiDirectAsk(message.content, ticketSystemInstruction, message.guild?.name, message.guild?.id, message.author.id, message.author.username);
       if (directAnswer) {
         answerResult = { ok: true, response: directAnswer };
       }
@@ -13645,9 +13729,15 @@ async function handleTicketMessage(message) {
       if (history.length > 10) history = history.slice(history.length - 10);
       conversationHistory.set(message.channel.id, history);
 
-      await message.reply(answerResult.response);
+      await message.reply(
+        `${answerResult.response}\n\n` +
+        `🏷️ **Category:** \`${triage.category}\` *(AI First-Response)* — If this didn't solve it, just reply and **Krylo and his team** will take over!`
+      );
     } else {
-      await message.reply("❌ Failed to parse AI support response.");
+      await message.reply(
+        `🏷️ **Category:** \`${triage.category}\`\n` +
+        `🤝 **Krylo and his team** will review this and help you shortly!`
+      );
     }
 
     const messages = await message.channel.messages.fetch({ limit: 50 });
