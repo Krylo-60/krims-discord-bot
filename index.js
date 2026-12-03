@@ -60,6 +60,7 @@ import { afkUsers, handleMute, handleUnmute, handleKick, handleBan, handleLockdo
 import { handleDevLogsCommand } from './features/devAuditLogger.mjs';
 import { generateAndSendTranscript } from './features/ticketTranscriptEngine.mjs';
 import { startServerStatCounters, handleStatCountersPrefix } from './features/serverStatCounters.mjs';
+import { handleAiEmailCommand, handleEmailButtonInteraction, handleIncomingEmailWebhook } from './features/aiEmailEngine.mjs';
 import { getFalixStatus, sendFalixPowerSignal, sendFalixCommand } from './falixServerEngine.mjs';
 import { deliverStoreItem, STORE_CATALOG } from './storeDeliveryEngine.mjs';
 import { setPlayerVerification, getPlayer, getPlayerByIgn, addCoins, removeCoins, getBalance, claimDaily, transferCoins, getCustomBotById, setCustomBotPassword, updateCustomBotConfig, logCustomBotEvent, getCustomBotLogs, db, waitForNeonSync, recordLemonSqueezyOrder, getBotOrder, getUserBotOrders, saveGuildSettings, getGuildSettings } from './databaseEngine.mjs';
@@ -2408,6 +2409,8 @@ client.on('interactionCreate', async (interaction) => {
 
       return await interaction.showModal(modal);
     }
+
+    if (await handleEmailButtonInteraction(interaction)) return;
 
     // 🧠 AI Server Memory Management Buttons
     if (customId.startsWith('btn_reset_ai_memory_')) {
@@ -11990,7 +11993,14 @@ client.on('messageCreate', async (message) => {
     return getVoiceStatus(message);
   }
 
-  // Natural-language staff actions: "@Krims delete this", "krims purge 10", "krims lock this"
+  // Command: !sendemail <to> <instructions> (Owner-only, review before sending)
+  if (content.toLowerCase().startsWith(botPrefix + 'sendemail ') || content.toLowerCase().startsWith('!sendemail ')) {
+    const rawEmailArgs = content.trim().replace(/^[!.]?sendemail\s+/i, '');
+    await handleAiEmailCommand(message, rawEmailArgs, geminiDirectAsk);
+    return;
+  }
+
+  // Natural-language staff actions: "@Krims delete this", "krims purge 10", "krims lock this", "krims email ..."
   if (!isDM && message.guild) {
     const mentionedBot = Boolean(client.user && message.mentions.has(client.user) && !message.mentions.everyone);
     const cleanedNL = content
@@ -12001,6 +12011,15 @@ client.on('messageCreate', async (message) => {
     const addressedKrims = mentionedBot || /^krims\b/i.test(content.trim());
 
     if (addressedKrims && cleanedNL) {
+      // 0. Owner-only AI Email Drafting & Sending ("krims email user@domain.com ...")
+      if (/^(?:please\s+)?(?:send\s+)?(?:an?\s+)?email\b/i.test(cleanedNL)) {
+        const rawEmailText = content
+          .replace(client.user ? new RegExp(`<@!?${client.user.id}>`, 'g') : /$^/, '')
+          .replace(/^krims(?:\s+code)?(?:\s+ai)?[\s,:-]*/i, '')
+          .trim();
+        await handleAiEmailCommand(message, rawEmailText, geminiDirectAsk);
+        return;
+      }
       const isStaff =
         message.author.id === '1414143825538191373' ||
         message.author.id === message.guild.ownerId ||
@@ -13908,6 +13927,38 @@ const server = http.createServer(async (req, res) => {
   }
 
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+
+  // Inbound Email AI Webhook (Cloudflare Email Worker -> #📩・ᴇᴍᴀɪʟ-ɪɴʙᴏx for Krylo's review)
+  if (url.pathname === '/api/email-inbox' && req.method === 'POST') {
+    const expected = (process.env.EMAIL_WEBHOOK_SECRET || process.env.DISCORD_TOKEN || '').trim();
+    const auth = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+    if (!expected || auth !== expected) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      return;
+    }
+    let bodyStr = '';
+    req.on('data', (chunk) => { bodyStr += chunk; if (bodyStr.length > 512000) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(bodyStr || '{}');
+        const result = await handleIncomingEmailWebhook({
+          from: payload.from,
+          to: payload.to,
+          subject: payload.subject,
+          text: payload.text,
+          client,
+          geminiAskFn: geminiDirectAsk,
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
 
   // Live Status API Endpoint (for real-time dashboard poller & uptime monitors)
   if (url.pathname === '/api/status') {
