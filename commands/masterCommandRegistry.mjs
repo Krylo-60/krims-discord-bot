@@ -1041,12 +1041,76 @@ export const GUILD_HQ_ONLY_COMMANDS = new Set([
   'challenge', 'bump'
 ]);
 
+const SUBCOMMAND_GROUPS = {
+  mod: {
+    description: 'Moderation commands (warn, mute, unmute, kick, ban, purge, lockdown, slowmode)',
+    members: ['warn', 'mute', 'unmute', 'kick', 'ban', 'purge', 'lockdown', 'unlock', 'slowmode']
+  },
+  eco: {
+    description: 'Economy & KR Coin commands (balance, daily, work, pay, store, vote, leaderboard)',
+    members: ['balance', 'daily', 'work', 'pay', 'store', 'vote', 'refer', 'leaderboard', 'kr-top']
+  },
+  game: {
+    description: 'Mini-games & wagering (slots, spin, chest, jackpot, duel, heist, rob, lottery)',
+    members: ['slots', 'spin', 'chest', 'jackpot', 'duel', 'heist', 'rob', 'lottery', 'lootbox', 'stake']
+  },
+  rpg: {
+    description: 'RPG & progression (pet, fish, mine, craft, enchant, raid, bounty, quests, profile)',
+    members: ['pet', 'fish', 'mine', 'craft', 'enchant', 'raid', 'bounty', 'quests', 'profile']
+  },
+  ticket: {
+    description: 'Support ticket management (open & close tickets)',
+    members: ['ticket', 'close'],
+    rename: { ticket: 'open' }
+  }
+};
+
+function groupSlashCommands(commands) {
+  const memberToGroup = new Map();
+  for (const [groupName, cfg] of Object.entries(SUBCOMMAND_GROUPS)) {
+    for (const m of cfg.members) memberToGroup.set(m, groupName);
+  }
+
+  const buckets = new Map(Object.keys(SUBCOMMAND_GROUPS).map(g => [g, []]));
+  const result = [];
+
+  for (const cmd of commands) {
+    const groupName = memberToGroup.get(cmd.name);
+    if (!groupName) {
+      result.push(cmd);
+      continue;
+    }
+    const cfg = SUBCOMMAND_GROUPS[groupName];
+    const subName = cfg.rename?.[cmd.name] || cmd.name;
+    buckets.get(groupName).push({
+      type: 1,
+      name: subName,
+      description: cmd.description || `${subName} command`,
+      options: Array.isArray(cmd.options) ? cmd.options : []
+    });
+  }
+
+  for (const [groupName, cfg] of Object.entries(SUBCOMMAND_GROUPS)) {
+    const subs = buckets.get(groupName);
+    if (subs && subs.length > 0) {
+      result.push({
+        name: groupName,
+        description: cfg.description,
+        options: subs
+      });
+    }
+  }
+  return result;
+}
+
 /**
- * Array of raw JSON definitions ready for Discord REST API registration (curated essential slash commands <= 100)
+ * Array of raw JSON definitions ready for Discord REST API registration (grouped <= 100)
  */
-export const masterCommandJson = masterCommandBuilders
+const ungroupedMasterJson = masterCommandBuilders
   .map(cmd => typeof cmd?.toJSON === 'function' ? cmd.toJSON() : cmd)
   .filter(cmd => !PREFIX_ONLY_COMMANDS.has(cmd.name) && !GUILD_HQ_ONLY_COMMANDS.has(cmd.name));
+
+export const masterCommandJson = groupSlashCommands(ungroupedMasterJson);
 
 /**
  * Guild-exclusive slash commands synced to Krims Code HQ & Skybase servers.

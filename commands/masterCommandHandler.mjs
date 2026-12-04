@@ -160,7 +160,17 @@ function updateSafeUserBalance(userId, amount, xpData = {}) {
  * Handles all 97 slash commands with unified options parsing and crash shield.
  */
 export async function handleMasterSlashCommand(interaction, client, context = {}) {
-  const { commandName } = interaction;
+  const rawCommandName = interaction.commandName;
+  const GROUPED_PARENTS = new Set(['mod', 'eco', 'game', 'rpg', 'ticket']);
+  let commandName = rawCommandName;
+  if (GROUPED_PARENTS.has(rawCommandName)) {
+    const sub = interaction.options?.getSubcommand?.(false);
+    if (rawCommandName === 'ticket') {
+      commandName = sub === 'close' ? 'close' : 'ticket';
+    } else if (sub) {
+      commandName = sub;
+    }
+  }
   const xpData = context.xpData || {};
   const clanData = context.clanData || {};
 
