@@ -2060,6 +2060,45 @@ client.on('interactionCreate', async (interaction) => {
     return await handleDiwaliButton(interaction);
   }
 
+  // 🎫 Handle Question of the Week Poll Buttons
+  if (interaction.isButton() && interaction.customId.startsWith('qotw_')) {
+    const QOTW_LABELS = {
+      qotw_snow_biome: '❄️ Snowy Biome',
+      qotw_ice_caves: '🧊 Ice Caves',
+      qotw_cozy_base: '🏰 Build Cozy Base',
+      qotw_snowball_pvp: '⛄ Snowball PvP',
+    };
+    const label = QOTW_LABELS[interaction.customId] || interaction.customId.replace('qotw_', '');
+    globalThis.__qotwVotes ??= new Map();
+    const msgId = interaction.message?.id || 'default';
+    let msgVotes = globalThis.__qotwVotes.get(msgId);
+    if (!msgVotes) {
+      msgVotes = new Map();
+      globalThis.__qotwVotes.set(msgId, msgVotes);
+    }
+    const prev = msgVotes.get(interaction.user.id);
+    msgVotes.set(interaction.user.id, interaction.customId);
+
+    const counts = {};
+    for (const k of Object.keys(QOTW_LABELS)) counts[k] = 0;
+    for (const choice of msgVotes.values()) counts[choice] = (counts[choice] || 0) + 1;
+    const total = msgVotes.size;
+    const lines = Object.entries(QOTW_LABELS).map(([k, name]) => {
+      const c = counts[k] || 0;
+      const pct = total ? Math.round((c / total) * 100) : 0;
+      return `• **${name}:** ${c} vote${c === 1 ? '' : 's'} (${pct}%)`;
+    });
+
+    return await interaction.reply({
+      content:
+        `${prev ? `🔄 Switched your vote to **${label}**!` : `✅ Vote locked in for **${label}**!`}\n` +
+        `🎫 You’re entered to win **500 Bonus KR Coins** when the poll closes.\n\n` +
+        `**Live Poll Standings (${total} total voter${total === 1 ? '' : 's'}):**\n` +
+        lines.join('\n'),
+      ephemeral: true,
+    });
+  }
+
   // ✅ Handle 1-Click Member Verification Button
   if (interaction.isButton() && interaction.customId.startsWith('krims_verify_btn:')) {
     return await handleVerifyPanelButton(interaction);
