@@ -539,10 +539,11 @@ export class MultiBotManager {
 
               const botFlair = getProceduralBotFlair(chosenBot.user);
 
+              const displayUser = message.member?.displayName || message.author.globalName || message.author.username;
               const levelEmbed = new EmbedBuilder()
                 .setColor(botFlair.color)
                 .setTitle(botFlair.title)
-                .setDescription(`${botFlair.prefix} GG **${message.author.username}**, you just advanced to **Level ${xpResult.level}**!`)
+                .setDescription(`${botFlair.prefix} GG **${displayUser}**, you just advanced to **Level ${xpResult.level}**!`)
                 .setFooter({ text: `${botFlair.prefix} Powered by Krims 1-Mind Network • Announced by ${chosenBot.user.username}` });
 
               const targetChannel = chosenBot.channels.cache.get(message.channel.id) || message.channel;
