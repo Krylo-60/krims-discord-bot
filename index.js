@@ -11256,9 +11256,10 @@ client.on('messageCreate', async (message) => {
           return;
         }
 
-        // 2c. Sapphire-Style Anti-Staff-Ping Embed Proxy (mentions in embeds don't ping!)
-        const isTicketCh = /ticket/i.test(message.channel?.name || '');
-        if (!isTicketCh && message.mentions?.users?.size > 0 && message.content.trim().length > 0) {
+        // 2c. Sapphire-Style Anti-Staff-Ping Embed Proxy (support / vouch / help channels only; mentions in embeds don't ping!)
+        const normChName = String(message.channel?.name || '').normalize('NFKC').toLowerCase();
+        const isSupportCh = /support|vouch|help|faq|bug|feature|review/.test(normChName) && !/ticket/.test(normChName);
+        if (isSupportCh && message.mentions?.users?.size > 0 && message.content.trim().length > 0) {
           let pingedStaff = false;
           for (const [uid, u] of message.mentions.users) {
             if (u.bot || uid === authorId) continue;
