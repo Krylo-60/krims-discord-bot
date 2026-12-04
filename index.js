@@ -12188,6 +12188,16 @@ client.on('messageCreate', async (message) => {
   } else if (isDM && !content.startsWith('!')) {
     isPrompt = true;
     prompt = content;
+  } else if (!isDM && message.channel && !content.startsWith(botPrefix) && !content.startsWith('!') && content.trim().length >= 4) {
+    const SMALL_CAPS_CH = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','x':'x','ʏ':'y','ᴢ':'z' };
+    const chNorm = String(message.channel.name || '')
+      .normalize('NFKC')
+      .replace(/[ᴀ-ᴢꜰꜱǫ]/g, ch => SMALL_CAPS_CH[ch] || ch)
+      .toLowerCase();
+    if (/code-?help|coding-?help|dev-?help/.test(chNorm)) {
+      isPrompt = true;
+      prompt = `You are helping a developer in #${message.channel.name}. Help them clearly with their code, bug, or programming question using concise explanations and working code blocks:\n\n${content}`;
+    }
   }
 
   // Never auto-chat in Announcement or read-only info channels
