@@ -553,8 +553,10 @@ export class MultiBotManager {
                 .setFooter({ text: `${botFlair.prefix} Powered by Krims 1-Mind Network • Announced by ${chosenBot.user.username}` });
 
               // Route to dedicated level-rewards / bot-commands channel if available so general-chat stays clean
-              const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();
+              const SMALL_CAPS = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','x':'x','ʏ':'y','ᴢ':'z' };
+              const norm = (s) => String(s || '').normalize('NFKC').replace(/[ᴀ-ᴢꜰꜱǫ]/g, ch => SMALL_CAPS[ch] || ch).toLowerCase();
               const lvlCh =
+                chosenBot.channels.cache.get('1569110307467427961') ||
                 chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /level-?rewards|levels-and-rewards|level-up/.test(norm(c.name))) ||
                 chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /bot-commands/.test(norm(c.name))) ||
                 chosenBot.channels.cache.get(message.channel.id) ||

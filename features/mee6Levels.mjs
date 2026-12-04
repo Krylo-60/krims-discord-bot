@@ -255,12 +255,14 @@ export async function awardUserXp({ guild, user, xpGain = 20, source = 'chat', c
       setTimeout(() => globalThis.__krimsLevelAnnounced.delete(dedupeKey), 60000);
 
       // Route to dedicated level-rewards / bot-commands channel first so general-chat stays clean
-      const normName = (s) => String(s || '').normalize('NFKC').toLowerCase();
+      const SMALL_CAPS = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','x':'x','ʏ':'y','ᴢ':'z' };
+      const normName = (s) => String(s || '').normalize('NFKC').replace(/[ᴀ-ᴢꜰꜱǫ]/g, ch => SMALL_CAPS[ch] || ch).toLowerCase();
       let targetChannel =
-        guild.channels.cache.find(c => /levels-and-rewards|level-?rewards|level-up/.test(normName(c.name))) ||
-        guild.channels.cache.find(c => /bot-commands/.test(normName(c.name))) ||
+        guild.channels.cache.get('1569110307467427961') ||
+        guild.channels.cache.find(c => c.isTextBased?.() && /levels-and-rewards|level-?rewards|level-up/.test(normName(c.name))) ||
+        guild.channels.cache.find(c => c.isTextBased?.() && /bot-commands/.test(normName(c.name))) ||
         channel ||
-        guild.channels.cache.find(c => /general-chat|chat/.test(normName(c.name)));
+        guild.channels.cache.find(c => c.isTextBased?.() && /general-chat|chat/.test(normName(c.name)));
 
       if (targetChannel && targetChannel.send) {
         const boosterTag = multiplier > 1.0 ? ' • ⚡ 2x Vote Booster' : '';
