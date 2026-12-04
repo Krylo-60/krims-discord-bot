@@ -59,6 +59,77 @@ function sanitizeCardText(text, fallback = 'Server') {
 }
 
 /**
+ * Use AI to shorten long/numbered/edgy usernames into a short (<= 10 chars),
+ * family-friendly display name ONLY for the welcome card graphic.
+ */
+async function formatCardDisplayName(rawUsername) {
+  const clean = sanitizeCardText(rawUsername, 'Friend');
+  const needsShortening = clean.length > 9 || /\d{3,}$/.test(clean) || /[^a-zA-Z0-9]/.test(clean);
+  if (!needsShortening) return clean;
+
+  const heuristicShort = () => {
+    const stripped = clean.replace(/[_\-.]+/g, ' ').replace(/\d{2,}$/g, '').trim().split(/\s+/)[0] || clean;
+    const alpha = stripped.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+    return alpha || 'Friend';
+  };
+
+  const prompt =
+    `Shorten this Discord username into a friendly, family-safe nickname of at most 10 ASCII letters/digits ` +
+    `(no spaces, no profanity, no inappropriate words, no trailing random numbers). ` +
+    `Examples: "felix044507" -> "Felix", "xX_DarkShadow_99_Xx" -> "Shadow", "BadWord123" -> "Friend". ` +
+    `Reply with ONLY the single short name.\nUsername: "${clean}"`;
+
+  const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_2 || process.env.GOOGLE_API_KEY;
+  if (geminiKey) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 16, temperature: 0.2 }
+          }),
+          signal: AbortSignal.timeout(3500)
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const safe = aiText.trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+        if (safe.length >= 2) return safe;
+      }
+    } catch {}
+  }
+
+  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_2;
+  if (groqKey) {
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'llama-3.1-8b-instant',
+          messages: [{ role: 'user', content: prompt }],
+          max_tokens: 16,
+          temperature: 0.2
+        }),
+        signal: AbortSignal.timeout(3500)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const aiText = data?.choices?.[0]?.message?.content || '';
+        const safe = aiText.trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+        if (safe.length >= 2) return safe;
+      }
+    } catch {}
+  }
+
+  return heuristicShort();
+}
+
+/**
  * Render the high-resolution welcome card via the Python Pillow generator
  */
 export async function renderWelcomeCard({
@@ -79,11 +150,12 @@ export async function renderWelcomeCard({
     fs.mkdirSync(path.dirname(tempOut), { recursive: true });
   }
 
+  const cardUsername = await formatCardDisplayName(username);
   const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
   const args = [
     scriptPath,
     '--avatar', avatarUrl,
-    '--username', sanitizeCardText(username, 'Member'),
+    '--username', cardUsername,
     '--member_count', String(memberCount),
     '--server_name', sanitizeCardText(serverName, 'KRIMS CODE'),
     '--phase', String(phase),
@@ -149,11 +221,12 @@ export async function renderKrimsAuraWelcomeCard({
     fs.mkdirSync(path.dirname(tempOut), { recursive: true });
   }
 
+  const cardUsername = await formatCardDisplayName(username);
   const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
   const args = [
     scriptPath,
     '--avatar', avatarUrl || '',
-    '--username', sanitizeCardText(username, 'Member'),
+    '--username', cardUsername,
     '--member_count', String(memberCount),
     '--server_name', sanitizeCardText(serverName, 'Krims Code'),
     '--out', tempOut

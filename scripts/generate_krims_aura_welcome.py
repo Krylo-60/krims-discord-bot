@@ -233,17 +233,26 @@ def render_aura_card(avatar_url, username, member_count, server_name, out_path):
     # Neon glow behind username text
     clean_user = (username or "Member")[:18]
     clean_server = (server_name or "Krims Code")[:34]
+    welcome_text = f"WELCOME, {clean_user.upper()}"
+    max_title_w = (fx1 - 36) - (tx + 22)
+    title_size = 54
+    while title_size > 26:
+        f_title = load_font(title_size, bold=True)
+        bbox = draw.textbbox((0, 0), welcome_text, font=f_title)
+        if (bbox[2] - bbox[0]) <= max_title_w:
+            break
+        title_size -= 2
 
     txt_glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     tgd = ImageDraw.Draw(txt_glow)
-    tgd.text((tx + 22, 162), f"WELCOME, {clean_user.upper()}", font=f_title, fill=(0, 242, 255, 120), anchor="lm")
+    tgd.text((tx + 22, 162), welcome_text, font=f_title, fill=(0, 242, 255, 120), anchor="lm")
     txt_glow = txt_glow.filter(ImageFilter.GaussianBlur(10))
     canvas = Image.alpha_composite(canvas, txt_glow)
 
     draw = ImageDraw.Draw(canvas)
     # Glowing vertical accent bar next to name
     draw.rectangle((tx, 128, tx + 6, 196), fill=(0, 242, 255, 255))
-    draw.text((tx + 22, 162), f"WELCOME, {clean_user.upper()}", font=f_title, fill=(255, 255, 255, 255), anchor="lm")
+    draw.text((tx + 22, 162), welcome_text, font=f_title, fill=(255, 255, 255, 255), anchor="lm")
 
     # Server name subtitle
     draw.text((tx + 22, 226), f"TO  {clean_server}", font=f_sub, fill=(186, 200, 224, 255), anchor="lm")
