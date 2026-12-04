@@ -11255,6 +11255,47 @@ client.on('messageCreate', async (message) => {
           await handleViolation(message, 'mass-mentioning users or @everyone is not allowed', `Mentions: \`${mentionCount}\``);
           return;
         }
+
+        // 2c. Sapphire-Style Anti-Staff-Ping Embed Proxy (mentions in embeds don't ping!)
+        const isTicketCh = /ticket/i.test(message.channel?.name || '');
+        if (!isTicketCh && message.mentions?.users?.size > 0 && message.content.trim().length > 0) {
+          let pingedStaff = false;
+          for (const [uid, u] of message.mentions.users) {
+            if (u.bot || uid === authorId) continue;
+            if (uid === message.guild.ownerId || uid === '1414143825538191373') {
+              pingedStaff = true;
+              break;
+            }
+            const targetMember = message.guild.members.cache.get(uid) || await message.guild.members.fetch(uid).catch(() => null);
+            if (targetMember && (
+              targetMember.permissions.has(PermissionFlagsBits.Administrator) ||
+              targetMember.permissions.has(PermissionFlagsBits.ManageMessages) ||
+              targetMember.roles.cache.some(r => /admin|moderator|staff|owner/i.test(r.name))
+            )) {
+              pingedStaff = true;
+              break;
+            }
+          }
+          if (pingedStaff) {
+            await message.delete().catch(() => {});
+            const senderName = message.member?.displayName || message.author.globalName || message.author.username;
+            const proxyEmbed = new EmbedBuilder()
+              .setColor(0x5865F2)
+              .setAuthor({
+                name: `${senderName} said`,
+                iconURL: message.author.displayAvatarURL({ extension: 'png', size: 128 })
+              })
+              .setDescription(message.content.slice(0, 4000))
+              .setFooter({ text: 'Reposted by Krims Code AI • Mentions in embeds do not ping staff or the developer.' })
+              .setTimestamp();
+            await message.channel.send({
+              content: `This message was reposted by **Krims Code AI** because you are not allowed to ping staff or the developer directly. *Mentions in embeds don't ping users.*`,
+              embeds: [proxyEmbed],
+              allowedMentions: { parse: [] }
+            }).catch(() => {});
+            return;
+          }
+        }
         const zalgoCount = (message.content.match(/[\u0300-\u036f]/g) || []).length;
         if (zalgoCount > 12) {
           await handleViolation(message, 'zalgo or corrupted Unicode text is not allowed', `Combining marks: \`${zalgoCount}\``);
