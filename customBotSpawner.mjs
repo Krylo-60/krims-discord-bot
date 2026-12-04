@@ -524,6 +524,13 @@ export class MultiBotManager {
             checkAndApplyMiniLevelRoles(message.guild, message.member, xpResult.level).catch(() => {});
           }
           if (xpResult && xpResult.leveledUp) {
+            // Deduplicate: never double-announce if Master bot (mee6Levels) or another shard already announced this level
+            globalThis.__krimsLevelAnnounced ??= new Set();
+            const dedupeKey = `${message.guild.id}:${message.author.id}:${xpResult.level}`;
+            if (globalThis.__krimsLevelAnnounced.has(dedupeKey)) return;
+            globalThis.__krimsLevelAnnounced.add(dedupeKey);
+            setTimeout(() => globalThis.__krimsLevelAnnounced.delete(dedupeKey), 60000);
+
             // Find all active Krims bots present in this server
             const eligibleBots = [];
             for (const c of this.clients.values()) {
@@ -538,7 +545,6 @@ export class MultiBotManager {
               guildLevelingTurns.set(message.guild.id, currentTurn + 1);
 
               const botFlair = getProceduralBotFlair(chosenBot.user);
-
               const displayUser = message.member?.displayName || message.author.globalName || message.author.username;
               const levelEmbed = new EmbedBuilder()
                 .setColor(botFlair.color)
@@ -546,8 +552,14 @@ export class MultiBotManager {
                 .setDescription(`${botFlair.prefix} GG **${displayUser}**, you just advanced to **Level ${xpResult.level}**!`)
                 .setFooter({ text: `${botFlair.prefix} Powered by Krims 1-Mind Network • Announced by ${chosenBot.user.username}` });
 
-              const targetChannel = chosenBot.channels.cache.get(message.channel.id) || message.channel;
-              targetChannel.send({ embeds: [levelEmbed] }).catch(() => {});
+              // Route to dedicated level-rewards / bot-commands channel if available so general-chat stays clean
+              const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();
+              const lvlCh =
+                chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /level-?rewards|levels-and-rewards|level-up/.test(norm(c.name))) ||
+                chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /bot-commands/.test(norm(c.name))) ||
+                chosenBot.channels.cache.get(message.channel.id) ||
+                message.channel;
+              lvlCh.send({ embeds: [levelEmbed] }).catch(() => {});
             }
           }
         } catch (err) {

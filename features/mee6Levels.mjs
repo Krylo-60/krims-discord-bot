@@ -247,12 +247,20 @@ export async function awardUserXp({ guild, user, xpGain = 20, source = 'chat', c
     const isKrimsCodeGuild = guild.id === KRIMS_CODE_GUILD_ID || guild.name?.toLowerCase().includes('krims code');
 
     if (isKrimsCodeGuild && source !== 'voice') {
-      let targetChannel = channel || guild.channels.cache.find(c => 
-        c.name.includes('levels-and-rewards') || 
-        c.name.includes('level-up') ||
-        c.name.includes('general-chat') ||
-        c.name.includes('chat')
-      );
+      // Deduplicate across all Krims bots so only 1 level-up embed ever fires per level
+      globalThis.__krimsLevelAnnounced ??= new Set();
+      const dedupeKey = `${guildId}:${userId}:${lvl}`;
+      if (globalThis.__krimsLevelAnnounced.has(dedupeKey)) return;
+      globalThis.__krimsLevelAnnounced.add(dedupeKey);
+      setTimeout(() => globalThis.__krimsLevelAnnounced.delete(dedupeKey), 60000);
+
+      // Route to dedicated level-rewards / bot-commands channel first so general-chat stays clean
+      const normName = (s) => String(s || '').normalize('NFKC').toLowerCase();
+      let targetChannel =
+        guild.channels.cache.find(c => /levels-and-rewards|level-?rewards|level-up/.test(normName(c.name))) ||
+        guild.channels.cache.find(c => /bot-commands/.test(normName(c.name))) ||
+        channel ||
+        guild.channels.cache.find(c => /general-chat|chat/.test(normName(c.name)));
 
       if (targetChannel && targetChannel.send) {
         const boosterTag = multiplier > 1.0 ? ' • ⚡ 2x Vote Booster' : '';
