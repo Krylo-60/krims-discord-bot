@@ -11164,12 +11164,12 @@ client.on('messageCreate', async (message) => {
     const isProtected = authorId === message.guild.ownerId || authorId === '1524878881918685405' || authorId === '1524878881918685405';
     
     if (!isProtected) {
-      const member = message.member;
+      const member = message.member || await message.guild.members.fetch(authorId).catch(() => null);
       // Bypass if member is administrator or has staff roles
       const isStaff = member && (
         member.permissions.has(PermissionFlagsBits.Administrator) ||
         member.permissions.has(PermissionFlagsBits.ManageMessages) ||
-        member.roles.cache.some(r => ['admin', 'moderator', 'staff', 'owner'].includes(r.name.toLowerCase()))
+        member.roles.cache.some(r => /admin|moderator|staff|owner/i.test(r.name))
       );
 
       if (!isStaff) {
