@@ -12198,6 +12198,26 @@ client.on('messageCreate', async (message) => {
       /code-?help|coding-?help|dev-?help/.test(chNorm) ||
       /code-?help|coding-?help|dev-?help/.test(parentNorm)
     ) {
+      const trimmedCodeMsg = content.trim();
+      const isCodeHelpStaff =
+        message.author.id === '1414143825538191373' ||
+        message.author.id === message.guild?.ownerId ||
+        message.member?.permissions?.has(PermissionFlagsBits.ManageMessages) ||
+        message.member?.permissions?.has(PermissionFlagsBits.Administrator);
+      const hasCodeSignal = /```|`[^`]+`|\b(err|error|bug|fix|code|help|how|why|js|ts|py|python|java|html|css|node|react|sql|api|bot|discord|crash|import|const|let|var|def|class|function|async|await|npm|pip|git)\b|[{}();=<>]/i.test(trimmedCodeMsg);
+      const isTrollPost = /^(idk|hi|hello|hey|lol|lmao|lmfao|bruh|bro|test|testing|ok|kk|yes|no|yo|sup|sus|skibidi|sigma|rizz|meme|haha+|hehe+|asdf+|qwerty+|\?+|!+|\.+)$/i.test(trimmedCodeMsg) || (!hasCodeSignal && trimmedCodeMsg.length < 10);
+
+      if (!isCodeHelpStaff && isTrollPost) {
+        if (message.channel.isThread?.() && message.id === message.channel.id) {
+          await message.channel.delete('Auto-Mod: Off-topic/troll post in #code-help').catch(() => {});
+        } else {
+          await message.delete().catch(() => {});
+          const notice = await message.channel.send(`⚠️ <@${message.author.id}>, please keep **#code-help** for real coding questions — off-topic/troll messages are auto-removed.`).catch(() => null);
+          if (notice) setTimeout(() => notice.delete().catch(() => {}), 5000);
+        }
+        return;
+      }
+
       isPrompt = true;
       const whereName = message.channel.parent?.name || message.channel.name;
       prompt = `You are helping a developer in #${whereName} (thread: "${message.channel.name}"). Help them clearly with their code, bug, or programming question using concise explanations and working code blocks:\n\n${content}`;
