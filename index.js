@@ -11257,8 +11257,11 @@ client.on('messageCreate', async (message) => {
         }
 
         // 2c. Sapphire-Style Anti-Staff-Ping Embed Proxy (support / vouch / help channels only; mentions in embeds don't ping!)
-        const normChName = String(message.channel?.name || '').normalize('NFKC').toLowerCase();
-        const isSupportCh = /support|vouch|help|faq|bug|feature|review/.test(normChName) && !/ticket/.test(normChName);
+        const SMALL_CAPS_SUP = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','x':'x','ʏ':'y','ᴢ':'z' };
+        const normSup = (s) => String(s || '').normalize('NFKC').replace(/[ᴀ-ᴢꜰꜱǫ]/g, ch => SMALL_CAPS_SUP[ch] || ch).toLowerCase();
+        const normChName = normSup(message.channel?.name);
+        const normParentName = normSup(message.channel?.parent?.name);
+        const isSupportCh = (/support|vouch|help|faq|bug|feature|review/.test(normChName) || /support|vouch|help|faq|bug|feature|review/.test(normParentName)) && !/ticket/.test(normChName);
         if (isSupportCh && message.mentions?.users?.size > 0 && message.content.trim().length > 0) {
           let pingedStaff = false;
           for (const [uid, u] of message.mentions.users) {
