@@ -4420,8 +4420,9 @@ client.on('interactionCreate', async (interaction) => {
       if (customId.startsWith('btn_toggle_pub_') || customId.startsWith('btn_pub_') || customId.startsWith('btn_hide_') || customId.startsWith('btn_status_pub_')) {
         return await handlePlatformRoleInteraction(interaction);
       }
+      console.warn(`[Unhandled Button] ${customId}`);
       await interaction.reply({
-        content: `✅ **Action Completed!** Your request has been processed successfully.`,
+        content: `⏳ This button (\`${customId}\`) is still syncing or not supported in this channel. Please try again in a few seconds!`,
         ephemeral: true
       }).catch(() => {});
     }
