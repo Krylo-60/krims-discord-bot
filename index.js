@@ -2060,6 +2060,103 @@ client.on('interactionCreate', async (interaction) => {
     return await handleDiwaliButton(interaction);
   }
 
+  // 📝 Handle Anonymous Review Form Button & Modal
+  if (interaction.isButton() && interaction.customId === 'review_open_modal') {
+    const modal = new ModalBuilder()
+      .setCustomId('review_submit_modal')
+      .setTitle('📝 Anonymous Review & Feedback');
+
+    const ratingInput = new TextInputBuilder()
+      .setCustomId('review_rating')
+      .setLabel('How satisfied are you? (1 to 5 stars)')
+      .setStyle(TextInputStyle.Short)
+      .setPlaceholder('e.g. 5/5')
+      .setMaxLength(10)
+      .setRequired(true);
+
+    const feedbackInput = new TextInputBuilder()
+      .setCustomId('review_feedback')
+      .setLabel('Honest thoughts (what do you like/dislike?)')
+      .setStyle(TextInputStyle.Paragraph)
+      .setPlaceholder('No one will know it was you — share your honest thoughts...')
+      .setMaxLength(1000)
+      .setRequired(true);
+
+    const addInput = new TextInputBuilder()
+      .setCustomId('review_suggestions')
+      .setLabel('What should get added or improved next?')
+      .setStyle(TextInputStyle.Paragraph)
+      .setPlaceholder('Features, commands, dashboard ideas, fixes...')
+      .setMaxLength(1000)
+      .setRequired(true);
+
+    modal.addComponents(
+      new ActionRowBuilder().addComponents(ratingInput),
+      new ActionRowBuilder().addComponents(feedbackInput),
+      new ActionRowBuilder().addComponents(addInput)
+    );
+    return await interaction.showModal(modal);
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId === 'review_submit_modal') {
+    await interaction.deferReply({ ephemeral: true });
+    const rawRating = interaction.fields.getTextInputValue('review_rating').trim();
+    const rawFeedback = interaction.fields.getTextInputValue('review_feedback').trim();
+    const rawSuggestions = interaction.fields.getTextInputValue('review_suggestions').trim();
+
+    // Parse 1-5 rating cleanly
+    const numMatch = rawRating.match(/[1-5]/);
+    const starsNum = numMatch ? Number(numMatch[0]) : 5;
+    const starsStr = '⭐'.repeat(starsNum) + ` (${starsNum}/5)`;
+
+    // AI Triage & Anonymization (no user ID, no username, no PII stored or posted)
+    let aiSummary = '• **Sentiment:** Community Feedback\n• **Actionable Takeaway:** See raw anonymous notes below.';
+    try {
+      const aiRes = await geminiDirectAsk(
+        `You manage anonymous community reviews for Krylo's Discord bot & server. ` +
+        `Summarize this anonymous review into 2 short bullet points: (1) Sentiment & Satisfaction, (2) Key Action Item for Krylo to add/improve. ` +
+        `Keep it concise, constructive, and NEVER guess or mention any user identity.\n` +
+        `Rating: ${starsNum}/5\nThoughts: ${rawFeedback}\nRequested Additions: ${rawSuggestions}`
+      );
+      if (aiRes && String(aiRes).trim().length > 10) {
+        aiSummary = String(aiRes).trim().slice(0, 900);
+      }
+    } catch {}
+
+    const inboxEmbed = new EmbedBuilder()
+      .setColor(starsNum >= 4 ? 0x10B981 : starsNum === 3 ? 0xF59E0B : 0xEF4444)
+      .setTitle(`🕵️ New Anonymous Review • ${starsStr}`)
+      .addFields(
+        { name: '🤖 AI Triage Summary', value: aiSummary },
+        { name: '💬 Honest Thoughts', value: rawFeedback.slice(0, 1000) },
+        { name: '💡 What Should Be Added', value: rawSuggestions.slice(0, 1000) }
+      )
+      .setFooter({ text: '100% Anonymous • Zero User Identity Stored' })
+      .setTimestamp();
+
+    const inboxCh = interaction.guild?.channels.cache.get('1578571080254357526') || await interaction.guild?.channels.fetch('1578571080254357526').catch(() => null);
+    if (inboxCh && inboxCh.isTextBased?.()) {
+      await inboxCh.send({ embeds: [inboxEmbed] }).catch(() => {});
+    }
+
+    const publicEmbed = new EmbedBuilder()
+      .setColor(0x00F2FF)
+      .setTitle(`📝 Anonymous Community Review • ${starsStr}`)
+      .setDescription(`"${rawFeedback.slice(0, 300)}"`)
+      .addFields({ name: '💡 Suggested Addition', value: rawSuggestions.slice(0, 300) })
+      .setFooter({ text: 'Anonymous Member • Managed by Krims AI' })
+      .setTimestamp();
+
+    const pubCh = interaction.guild?.channels.cache.get('1578571079402655874') || await interaction.guild?.channels.fetch('1578571079402655874').catch(() => null);
+    if (pubCh && pubCh.isTextBased?.()) {
+      await pubCh.send({ embeds: [publicEmbed] }).catch(() => {});
+    }
+
+    return await interaction.editReply({
+      content: '✅ **Thank you!** Your anonymous review was processed by **Krims AI** and delivered to Krylo — your name and Discord ID are **100% hidden**.'
+    });
+  }
+
   // 🎫 Handle Question of the Week Poll Buttons
   if (interaction.isButton() && interaction.customId.startsWith('qotw_')) {
     const QOTW_LABELS = {
