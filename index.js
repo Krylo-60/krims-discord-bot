@@ -2090,10 +2090,28 @@ client.on('interactionCreate', async (interaction) => {
       .setMaxLength(1000)
       .setRequired(true);
 
+    const favInput = new TextInputBuilder()
+      .setCustomId('review_favorite')
+      .setLabel('Favorite feature or command so far? (Optional)')
+      .setStyle(TextInputStyle.Short)
+      .setPlaceholder('e.g. AI chat, Dashboard, Economy, Games...')
+      .setMaxLength(200)
+      .setRequired(false);
+
+    const recInput = new TextInputBuilder()
+      .setCustomId('review_recommend')
+      .setLabel('Would you recommend Krims to a friend? (Optional)')
+      .setStyle(TextInputStyle.Short)
+      .setPlaceholder('Yes / Maybe / Why?')
+      .setMaxLength(200)
+      .setRequired(false);
+
     modal.addComponents(
       new ActionRowBuilder().addComponents(ratingInput),
       new ActionRowBuilder().addComponents(feedbackInput),
-      new ActionRowBuilder().addComponents(addInput)
+      new ActionRowBuilder().addComponents(addInput),
+      new ActionRowBuilder().addComponents(favInput),
+      new ActionRowBuilder().addComponents(recInput)
     );
     return await interaction.showModal(modal);
   }
@@ -2103,6 +2121,8 @@ client.on('interactionCreate', async (interaction) => {
     const rawRating = interaction.fields.getTextInputValue('review_rating').trim();
     const rawFeedback = interaction.fields.getTextInputValue('review_feedback').trim();
     const rawSuggestions = interaction.fields.getTextInputValue('review_suggestions').trim();
+    const rawFavorite = (interaction.fields.getTextInputValue('review_favorite') || '').trim();
+    const rawRecommend = (interaction.fields.getTextInputValue('review_recommend') || '').trim();
 
     // Parse 1-5 rating cleanly
     const numMatch = rawRating.match(/[1-5]/);
@@ -2116,21 +2136,27 @@ client.on('interactionCreate', async (interaction) => {
         `You manage anonymous community reviews for Krylo's Discord bot & server. ` +
         `Summarize this anonymous review into 2 short bullet points: (1) Sentiment & Satisfaction, (2) Key Action Item for Krylo to add/improve. ` +
         `Keep it concise, constructive, and NEVER guess or mention any user identity.\n` +
-        `Rating: ${starsNum}/5\nThoughts: ${rawFeedback}\nRequested Additions: ${rawSuggestions}`
+        `Rating: ${starsNum}/5\nThoughts: ${rawFeedback}\nRequested Additions: ${rawSuggestions}` +
+        (rawFavorite ? `\nFavorite Feature: ${rawFavorite}` : '') +
+        (rawRecommend ? `\nRecommend to Friend: ${rawRecommend}` : '')
       );
       if (aiRes && String(aiRes).trim().length > 10) {
         aiSummary = String(aiRes).trim().slice(0, 900);
       }
     } catch {}
 
+    const inboxFields = [
+      { name: '🤖 AI Triage Summary', value: aiSummary },
+      { name: '💬 Honest Thoughts', value: rawFeedback.slice(0, 1000) },
+      { name: '💡 What Should Be Added', value: rawSuggestions.slice(0, 1000) }
+    ];
+    if (rawFavorite) inboxFields.push({ name: '❤️ Favorite Feature', value: rawFavorite });
+    if (rawRecommend) inboxFields.push({ name: '📣 Recommend to a Friend?', value: rawRecommend });
+
     const inboxEmbed = new EmbedBuilder()
       .setColor(starsNum >= 4 ? 0x10B981 : starsNum === 3 ? 0xF59E0B : 0xEF4444)
       .setTitle(`🕵️ New Anonymous Review • ${starsStr}`)
-      .addFields(
-        { name: '🤖 AI Triage Summary', value: aiSummary },
-        { name: '💬 Honest Thoughts', value: rawFeedback.slice(0, 1000) },
-        { name: '💡 What Should Be Added', value: rawSuggestions.slice(0, 1000) }
-      )
+      .addFields(inboxFields)
       .setFooter({ text: '100% Anonymous • Zero User Identity Stored' })
       .setTimestamp();
 
