@@ -40,6 +40,18 @@ loadMap(YT_CFG_PATH, youtubeAlerts);
 loadMap(TRIGGER_CFG_PATH, customTriggers);
 loadMap(SCHEDULE_CFG_PATH, scheduledAnnouncements);
 
+// Ensure Krims Code HQ (#📺・ᴋʀɪᴍs-ᴜᴘʟᴏᴀᴅs) always auto-syncs @krims-code uploads even after stateless restarts
+const HQ_GUILD_ID = '1561174283294609479';
+if (!youtubeAlerts.has(HQ_GUILD_ID)) {
+  youtubeAlerts.set(HQ_GUILD_ID, {
+    ytChannelId: 'UCAWvtKwWUgWOdA4bvjT0jZw',
+    discordChannelId: '1578823116321456381',
+    roleId: null,
+    customMessage: '📺 **NEW KRIMS CODE UPLOAD!**\n**{video.title}**\n{video.url}',
+    lastVideoId: null,
+  });
+}
+
 async function fetchLatestYouTubeVideo(ytChannelId) {
   const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(ytChannelId)}`;
   const res = await fetch(url);
@@ -223,12 +235,20 @@ export function registerServerAutomationListeners(client) {
         const latest = await fetchLatestYouTubeVideo(cfg.ytChannelId);
         if (!latest || latest.videoId === cfg.lastVideoId) continue;
 
-        cfg.lastVideoId = latest.videoId;
-        saveMap(YT_CFG_PATH, youtubeAlerts);
-
         const guild = client.guilds.cache.get(guildId);
         const ch = guild ? await guild.channels.fetch(cfg.discordChannelId).catch(() => null) : null;
         if (!ch?.isTextBased()) continue;
+
+        // Deduplicate against recent channel messages so stateless restarts never double-post
+        const recent = await ch.messages.fetch({ limit: 15 }).catch(() => null);
+        if (recent && recent.some((m) => (m.content || '').includes(latest.videoId))) {
+          cfg.lastVideoId = latest.videoId;
+          saveMap(YT_CFG_PATH, youtubeAlerts);
+          continue;
+        }
+
+        cfg.lastVideoId = latest.videoId;
+        saveMap(YT_CFG_PATH, youtubeAlerts);
 
         const rolePrefix = cfg.roleId ? `<@&${cfg.roleId}> ` : '';
         const text = cfg.customMessage
