@@ -2060,6 +2060,25 @@ client.on('interactionCreate', async (interaction) => {
     return await handleDiwaliButton(interaction);
   }
 
+  // 🎛️ Handle Owner Control Live Telemetry Button
+  if (interaction.isButton() && interaction.customId === 'owner_live_telemetry') {
+    const upSec = Math.floor(process.uptime());
+    const h = Math.floor(upSec / 3600);
+    const m = Math.floor((upSec % 3600) / 60);
+    const s = upSec % 60;
+    const memMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+    return await interaction.reply({
+      content:
+        `📡 **Live Bot Telemetry**\n` +
+        `• **Gateway Ping:** \`${client.ws.ping}ms\`\n` +
+        `• **Uptime:** \`${h}h ${m}m ${s}s\`\n` +
+        `• **Servers:** \`${client.guilds.cache.size}\`\n` +
+        `• **Memory:** \`${memMb} MB\`\n` +
+        `• **Status Page:** https://status.krims-code.net/`,
+      ephemeral: true,
+    });
+  }
+
   // 📝 Handle Anonymous Review Form Button & Modal
   if (interaction.isButton() && interaction.customId === 'review_open_modal') {
     const modal = new ModalBuilder()
