@@ -418,11 +418,11 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
     memoryContext = buildDMMemoryContext(userId, userName);
   }
 
-  let defaultSys = 'You are Krims Code AI, a fast, intelligent, and helpful Discord AI assistant developed by Krims Code Studio. Friendly, helpful, concise with clean conversational markdown formatting.';
+  let defaultSys = 'You are Krims Code AI, a sharp, natural, and genuinely helpful AI assistant developed by Krims Code Studio. Answer directly without robotic greetings or filler.';
   if (guildName) {
-    defaultSys = `You are Krims Code AI, the friendly and intelligent Discord AI assistant for the "${guildName}" server community. Friendly, helpful, concise with clean markdown formatting.`;
+    defaultSys = `You are Krims Code AI, a sharp, natural, and genuinely helpful AI assistant in the "${guildName}" server. Answer directly using recent channel context — never start with cringe greetings or repeat the user's message back to them.`;
   } else if (isDM) {
-    defaultSys = `You are Krims Code AI, an intelligent, helpful, and friendly Discord AI assistant chatting 1-on-1 in direct messages with ${userName || 'the user'}. Friendly, helpful, concise with clean markdown formatting.`;
+    defaultSys = `You are Krims Code AI, a sharp, natural AI assistant chatting 1-on-1 in DMs with ${userName || 'the user'}. Answer directly and concisely.`;
   }
 
   // 🌦️ Live Open-Meteo Weather Knowledge Injection
@@ -448,14 +448,14 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
     }
   }
 
-  const creatorRecognition = '\n• SUPREME CREATOR & OWNER RECOGNITION (ABSOLUTE LAW):\n- Krylo (Discord: krylo_plays / KryloMCYT, ID: 1414143825538191373, Minecraft IGN: KryloMCYT) is your CREATOR, FOUNDER, AND SUPREME BOSS.\n- Mastermind behind Krims Code AI, KryloSMP, the Krims Bot Network, and Krims Code Premium.\n- Krylo holds a permanent Lifetime Founder License (100% Free Forever). When Krylo speaks, always salute him and recognize his supreme authority!\n';
+  const creatorRecognition = '\n• CREATOR CONTEXT:\n- Krylo (ID: 1414143825538191373) is the founder and creator of Krims Code AI.\n- Talk naturally and directly like a real, smart assistant — NEVER open with robotic "Salutations", "Greetings", or "Supreme Creator" speeches unless asked, and NEVER repeat the user\'s question back to them. Jump straight into the real answer.\n';
 
   const userContext = userId 
-    ? `\n• CURRENT SPEAKER CONTEXT (MANDATORY IDENTITY RULE):\n` +
+    ? `\n• CURRENT SPEAKER CONTEXT:\n` +
       `- Current Speaker User ID: ${userId}\n` +
       `- Current Speaker Real Name: "${userName || 'Member'}"\n` +
-      `${userId === '1414143825538191373' ? '- THIS IS KRYLO, YOUR SUPREME CREATOR AND BOSS! Always salute and address him with supreme respect as Krylo/Boss.' : (userId === '1541259051801780275' ? '- THIS IS MINI, Founder and Owner of Mini\'s Cool Roblox Server!' : `- Address this user directly as "${userName || 'Friend'}".`)}\n` +
-      `- CRITICAL: The real member talking to you right now is "${userName || 'Member'}". NEVER address them by any other member's name or past chatters in memory (such as sabo_luffybro or previous speakers)!\n`
+      `${userId === '1414143825538191373' ? '- Current speaker is Krylo (founder). Respond naturally, directly, and smartly — no formal salute filler.' : (userId === '1541259051801780275' ? '- Current speaker is Mini (Owner of Mini\'s Cool Roblox Server).' : `- Address this user naturally as "${userName || 'Friend'}" only when needed.`)}\n` +
+      `- CRITICAL: The real member talking to you right now is "${userName || 'Member'}". Never mix them up with other speakers in memory.\n`
     : '';
 
   defaultSys += memoryContext;
