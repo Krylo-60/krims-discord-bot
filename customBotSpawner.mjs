@@ -510,7 +510,8 @@ export class MultiBotManager {
       }
 
       // A. 🧠 1-Mind Krims Leveling XP with Turn-Taking
-      if (!processedMessages.has(message.id)) {
+      // Keep Krims Code Pro (paid flagship tier) separate from free custom-bot XP/level-up round-robin
+      if (client.user?.id !== '1572758718091890818' && !processedMessages.has(message.id)) {
         processedMessages.add(message.id);
         setTimeout(() => processedMessages.delete(message.id), 60000);
 
@@ -531,10 +532,10 @@ export class MultiBotManager {
             globalThis.__krimsLevelAnnounced.add(dedupeKey);
             setTimeout(() => globalThis.__krimsLevelAnnounced.delete(dedupeKey), 60000);
 
-            // Find all active Krims bots present in this server
+            // Find all active custom bots present in this server (exclude Krims Code Pro)
             const eligibleBots = [];
             for (const c of this.clients.values()) {
-              if (c.isReady() && c.guilds.cache.has(message.guild.id)) {
+              if (c.isReady() && c.user?.id !== '1572758718091890818' && c.guilds.cache.has(message.guild.id)) {
                 eligibleBots.push(c);
               }
             }
