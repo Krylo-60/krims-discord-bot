@@ -953,13 +953,32 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           ? "You are Krims Code AI, official Discord assistant for Krylo's Skybase community and video production studio. Focus on community chat, YouTube video content, film crew auditions, and creator discussions. NEVER mention any Minecraft server, KSMP, or game IPs. Refer to the creator as Krylo."
           : `You are Krims Code AI, official Discord assistant and versatile bot companion for ${interaction.guild?.name || "this user"}. Assist users with questions, commands, server utilities, and friendly conversation.`) + mathInstruction;
         
+        let recentChatContext = '';
+        try {
+          const fetched = await interaction.channel?.messages?.fetch({ limit: 6 }).catch(() => null);
+          if (fetched) {
+            const prev = [...fetched.values()]
+              .reverse()
+              .map((m) => {
+                const who = m.author?.bot ? `${m.author.username} (You)` : (m.member?.displayName || m.author?.username || 'User');
+                const txt = (m.content || m.embeds?.[0]?.description || '').replace(/\s+/g, ' ').trim().slice(0, 350);
+                return txt ? `- ${who}: ${txt}` : null;
+              })
+              .filter(Boolean);
+            if (prev.length > 0) {
+              recentChatContext = `RECENT CHANNEL CONVERSATION:\n${prev.join('\n')}`;
+            }
+          }
+        } catch (_) {}
+
         answer = await context.geminiDirectAsk(
           prompt, 
           sys, 
           interaction.guild?.name || "", 
           interaction.guildId || null, 
           interaction.user.id, 
-          userName
+          userName,
+          recentChatContext
         ).catch(() => null);
       }
 
