@@ -66,8 +66,12 @@ export async function handleGiveawayCommand(interaction) {
     .setCustomId(`giveaway_enter_${tempId}`)
     .setLabel('🎉 Enter (0)')
     .setStyle(ButtonStyle.Success);
+  const inviteButton = new ButtonBuilder()
+    .setLabel('🤖 Add Krims Code AI')
+    .setStyle(ButtonStyle.Link)
+    .setURL('https://discord.com/oauth2/authorize?client_id=1562586215822266599&permissions=8&scope=bot%20applications.commands');
 
-  const row = new ActionRowBuilder().addComponents(enterButton);
+  const row = new ActionRowBuilder().addComponents(enterButton, inviteButton);
 
   let msg;
   if (targetChannel && targetChannel.id !== interaction.channelId && targetChannel.isTextBased()) {
@@ -101,8 +105,12 @@ export async function handleGiveawayCommand(interaction) {
     .setCustomId(`giveaway_enter_${msg.id}`)
     .setLabel('🎉 Enter (0)')
     .setStyle(ButtonStyle.Success);
+  const finalInviteBtn = new ButtonBuilder()
+    .setLabel('🤖 Add Krims Code AI')
+    .setStyle(ButtonStyle.Link)
+    .setURL('https://discord.com/oauth2/authorize?client_id=1562586215822266599&permissions=8&scope=bot%20applications.commands');
   
-  await msg.edit({ components: [new ActionRowBuilder().addComponents(finalBtn)] }).catch(() => {});
+  await msg.edit({ components: [new ActionRowBuilder().addComponents(finalBtn, finalInviteBtn)] }).catch(() => {});
 
   // Schedule automatic giveaway conclusion
   giveawayState.timer = setTimeout(() => {
