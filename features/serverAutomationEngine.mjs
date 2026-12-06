@@ -47,7 +47,7 @@ if (!youtubeAlerts.has(HQ_GUILD_ID)) {
     ytChannelId: 'UCAWvtKwWUgWOdA4bvjT0jZw',
     discordChannelId: '1578823116321456381',
     roleId: '1578823750407684119',
-    customMessage: '📺 **NEW KRIMS CODE UPLOAD!**\n**[{video.title}]({video.url})**',
+    customMessage: '📺 **NEW KRIMS CODE UPLOAD!**\n**{video.title}**\n**[▶ Watch on YouTube]({video.url})**',
     lastVideoId: null,
   });
 }
