@@ -17,6 +17,7 @@ import {
   Client,
   GatewayIntentBits,
   ApplicationCommandOptionType,
+  SlashCommandBuilder,
   REST,
   Routes
 } from 'discord.js';
@@ -754,11 +755,41 @@ export async function registerPremiumCommands(token, clientId = '156258621582226
     for (const gId of targetGuilds) {
       await rest.put(Routes.applicationGuildCommands(clientId, gId), { body: [] }).catch(() => {});
     }
-    // Global slash command registration with all 100 master commands!
+    // Grouped VIP Enterprise slash command (/vip) alongside the grouped master commands
+    const vipCommand = new SlashCommandBuilder()
+      .setName('vip')
+      .setDescription('👑 Krims Code Premium — VIP Enterprise Suite')
+      .addSubcommand((sub) =>
+        sub
+          .setName('ai')
+          .setDescription('👑 VIP Neural AI (2.0x Enterprise Priority)')
+          .addStringOption((o) => o.setName('prompt').setDescription('Question for Krims Code Premium').setRequired(true))
+      )
+      .addSubcommand((sub) =>
+        sub.setName('status').setDescription('👑 View Premium Enterprise status, 2.0x XP & gateway ping')
+      )
+      .addSubcommand((sub) =>
+        sub.setName('audit').setDescription('🛡️ Full Enterprise Server Security & Channel Audit')
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('announce')
+          .setDescription('📢 Send a Gold VIP Enterprise announcement card')
+          .addStringOption((o) => o.setName('title').setDescription('Announcement title').setRequired(true))
+          .addStringOption((o) => o.setName('message').setDescription('Announcement body').setRequired(true))
+          .addChannelOption((o) => o.setName('channel').setDescription('Target channel (defaults to current)'))
+      )
+      .toJSON();
+
+    const combinedCommands = [
+      ...masterCommandJson.filter((c) => c.name !== 'vip'),
+      vipCommand,
+    ];
+
     await rest.put(Routes.applicationCommands(clientId), {
-      body: masterCommandJson
+      body: combinedCommands
     }).catch(e => console.warn('[Premium Bot] Global register warning:', e.message));
-    console.log('[+] Krims Code Premium 100 enterprise master slash commands registered globally!');
+    console.log(`[+] Krims Code Premium ${combinedCommands.length} grouped enterprise slash commands registered globally!`);
   } catch (err) {
     console.warn('[Premium Bot] Slash command registration notice:', err.message);
   }
@@ -793,6 +824,66 @@ export function initPremiumBotInstance() {
       premClient.on('interactionCreate', async (interaction) => {
         if (!interaction.isChatInputCommand()) return;
         if (interaction.commandName === 'premium') return handlePremiumCommand(interaction);
+
+        if (interaction.commandName === 'vip' && interaction.guild) {
+          const sub = interaction.options.getSubcommand();
+          if (sub === 'status') {
+            const embed = new EmbedBuilder()
+              .setColor(0xf59e0b)
+              .setTitle('👑 Krims Code Premium — Enterprise Status')
+              .addFields(
+                { name: 'Active Tier', value: '👑 **Premium Enterprise**', inline: true },
+                { name: 'XP Boost', value: '`2.0x` (Max Tier)', inline: true },
+                { name: 'Gateway Ping', value: `\`${premClient.ws.ping}ms\``, inline: true }
+              )
+              .setFooter({ text: 'Krims Code Premium • Highest Tier' });
+            return interaction.reply({ embeds: [embed] }).catch(() => {});
+          }
+          if (sub === 'audit') {
+            const g = interaction.guild;
+            const embed = new EmbedBuilder()
+              .setColor(0xf59e0b)
+              .setTitle('🛡️ VIP Enterprise Server Audit')
+              .addFields(
+                { name: 'Server', value: g.name, inline: true },
+                { name: 'Members', value: `\`${g.memberCount}\``, inline: true },
+                { name: 'Channels / Roles', value: `\`${g.channels.cache.size}\` ch / \`${g.roles.cache.size}\` roles`, inline: true },
+                { name: 'Verification', value: `\`Level ${g.verificationLevel}\``, inline: true }
+              )
+              .setFooter({ text: 'Krims Code Premium • Enterprise Security' })
+              .setTimestamp();
+            return interaction.reply({ embeds: [embed], ephemeral: true }).catch(() => {});
+          }
+          if (sub === 'announce') {
+            if (!interaction.member?.permissions?.has(PermissionFlagsBits.ManageGuild)) {
+              return interaction.reply({ content: '❌ You need **Manage Server** to use `/vip announce`.', ephemeral: true });
+            }
+            const title = interaction.options.getString('title', true);
+            const body = interaction.options.getString('message', true);
+            const target = interaction.options.getChannel('channel') || interaction.channel;
+            const embed = new EmbedBuilder()
+              .setColor(0xf59e0b)
+              .setTitle(`👑 ${title}`)
+              .setDescription(body)
+              .setFooter({ text: `Announced by ${interaction.user.username} • Krims Code Premium` })
+              .setTimestamp();
+            await target.send({ embeds: [embed] }).catch(() => {});
+            return interaction.reply({ content: `✅ VIP announcement posted in <#${target.id}>!`, ephemeral: true });
+          }
+          if (sub === 'ai') {
+            const promptText = interaction.options.getString('prompt', true);
+            await interaction.deferReply();
+            const ans = await askPremiumAi(
+              promptText,
+              interaction.guild.id,
+              interaction.guild.name,
+              interaction.channelId,
+              interaction.user.id,
+              interaction.user.username
+            );
+            return interaction.editReply(String(ans || 'No response.').slice(0, 1900));
+          }
+        }
 
         // Full Master Slash Command Suite for Krims Code Premium
         try {
