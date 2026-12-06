@@ -4,6 +4,7 @@ import {
   ButtonBuilder, 
   ButtonStyle 
 } from 'discord.js';
+import { addCoins } from '../databaseEngine.mjs';
 
 // In-memory active giveaways registry
 // key: giveawayId (messageId or customId suffix) -> giveaway state object
@@ -306,6 +307,19 @@ export async function endGiveaway(giveawayId) {
     const winnerMentions = winners.map(id => `<@${id}>`).join(', ');
     const winnerLabel = winners.length > 1 ? 'Winners' : 'Winner';
 
+    // Auto-credit KR Coins if the prize specifies KR / KryloCoins (e.g. "1,000 KR Coins")
+    let autoCreditedKr = 0;
+    const krMatch = String(state.prize || '').match(/([\d,]+)\s*(?:kr|krylo\s*coins?|coins?)/i);
+    if (krMatch) {
+      const amt = parseInt(krMatch[1].replace(/,/g, ''), 10);
+      if (Number.isFinite(amt) && amt > 0 && amt <= 1000000) {
+        autoCreditedKr = amt;
+        for (const wId of winners) {
+          try { addCoins(wId, amt); } catch (_) {}
+        }
+      }
+    }
+
     if (message) {
       const winnerEmbed = new EmbedBuilder()
         .setColor(0x00F2FF)
@@ -315,7 +329,9 @@ export async function endGiveaway(giveawayId) {
           `🏆 **${winnerLabel}:** ${winnerMentions}\n` +
           `• 👑 **Hosted by:** <@${state.hostId}>\n` +
           `• 👥 **Total Entries:** \`${count}\`\n\n` +
-          `*Congratulations! Contact <@${state.hostId}> to claim your prize!*`
+          (autoCreditedKr > 0
+            ? `✅ **Automatically credited \`+${autoCreditedKr.toLocaleString()} KR Coins\` to ${winners.length > 1 ? 'each winner\'s' : 'the winner\'s'} wallet!**`
+            : `*Congratulations! Contact <@${state.hostId}> to claim your prize!*`)
         )
         .setFooter({ text: `Krims Code Giveaways • ${winners.length} ${winnerLabel} Selected (${count} entries)` })
         .setTimestamp();
