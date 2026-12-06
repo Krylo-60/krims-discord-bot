@@ -1429,6 +1429,14 @@ client.once('ready', async () => {
     console.warn('[MultiBot] MultiBotManager startup notice:', err.message);
   }
 
+  // Start Dedicated Krims Code Pro Engine (separate from free custom bots; Pro > Normal, < Premium)
+  try {
+    const { startProBotEngine } = await import('./features/proBotEngine.mjs');
+    await startProBotEngine(geminiDirectAsk);
+  } catch (err) {
+    console.warn('[ProBot] Startup notice:', err.message);
+  }
+
   // Load XP data from persistent Vercel database
   try {
     const configRes = await fetch('https://krims-code-chatbot.vercel.app/api/chat', {
