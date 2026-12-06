@@ -556,7 +556,7 @@ export class MultiBotManager {
               const SMALL_CAPS = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','x':'x','ʏ':'y','ᴢ':'z' };
               const norm = (s) => String(s || '').normalize('NFKC').replace(/[ᴀ-ᴢꜰꜱǫ]/g, ch => SMALL_CAPS[ch] || ch).toLowerCase();
               const lvlCh =
-                chosenBot.channels.cache.get('1569110307467427961') ||
+                (message.guild.id === '1561174283294609479' ? chosenBot.channels.cache.get('1569110307467427961') : null) ||
                 chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /level-?rewards|levels-and-rewards|level-up/.test(norm(c.name))) ||
                 chosenBot.channels.cache.find(c => c.guildId === message.guild.id && c.isTextBased?.() && /bot-commands/.test(norm(c.name))) ||
                 chosenBot.channels.cache.get(message.channel.id) ||
