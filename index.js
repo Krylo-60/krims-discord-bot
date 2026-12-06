@@ -10234,6 +10234,26 @@ client.on('messageCreate', async (message) => {
         ?.map(r => r.name)
         ?.join(', ') || 'None';
 
+      let recentChatContext = '';
+      try {
+        const fetched = await message.channel.messages.fetch({ limit: 7 }).catch(() => null);
+        if (fetched) {
+          const prev = [...fetched.values()]
+            .filter((m) => m.id !== message.id)
+            .reverse()
+            .slice(-6)
+            .map((m) => {
+              const who = m.author?.bot ? `${m.author.username} (You)` : (m.member?.displayName || m.author?.username || 'User');
+              const txt = (m.content || m.embeds?.[0]?.description || '').replace(/\s+/g, ' ').trim().slice(0, 350);
+              return txt ? `- ${who}: ${txt}` : null;
+            })
+            .filter(Boolean);
+          if (prev.length > 0) {
+            recentChatContext = `\n• RECENT CHANNEL CONVERSATION (Use this to understand follow-ups like "that", "yes", "explain more"):\n${prev.join('\n')}`;
+          }
+        }
+      } catch (_) {}
+
       const liveServerContext = `• REAL-TIME LIVE SERVER CONTEXT (ACCURATE DISCORD DATA):\n` +
         `- Current Server: "${message.guild.name}"\n` +
         `- Current Channel: #${message.channel.name}\n` +
@@ -10244,7 +10264,8 @@ client.on('messageCreate', async (message) => {
         `• CRITICAL ROLE QUERY DIRECTIVE:\n` +
         `If the speaker asks what roles they hold or what roles they have in this server, you MUST accurately list their real roles from [${memberRoles}]. NEVER make up imaginary roles!\n` +
         `• SERVER MANAGEMENT NOTICE:\n` +
-        `If the speaker asks about the "banned" role or isolation channel, state that the @banned role and #🚨・jail-isolation channel are already fully configured and active!`;
+        `If the speaker asks about the "banned" role or isolation channel, state that the @banned role and #🚨・jail-isolation channel are already fully configured and active!` +
+        recentChatContext;
 
       if (imageUrl) {
         aiReply = (typeof groqVisionAsk === 'function' ? await groqVisionAsk(imageUrl, cleanPrompt || 'Describe this image and answer any questions about it.') : null) ||
