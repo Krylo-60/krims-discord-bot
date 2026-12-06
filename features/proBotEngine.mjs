@@ -49,30 +49,68 @@ export async function startProBotEngine(aiProvider) {
       status: 'online',
     });
 
-    // Register grouped Pro-exclusive slash commands under /pro (distinct from Normal & Premium)
+    // Register grouped Pro-exclusive slash commands under /pro (3 subcommand groups: ai, mod, server)
     const proCommands = [
       new SlashCommandBuilder()
         .setName('pro')
         .setDescription('🔮 Krims Code Pro — Flagship Pro Tier Commands')
-        .addSubcommand((sub) =>
-          sub
+        .addSubcommandGroup((grp) =>
+          grp
             .setName('ai')
-            .setDescription('🔮 Priority Pro AI — faster, sharper answers')
-            .addStringOption((o) => o.setName('prompt').setDescription('Question for Krims Code Pro').setRequired(true))
+            .setDescription('🤖 Priority Pro AI tools')
+            .addSubcommand((sub) =>
+              sub
+                .setName('ask')
+                .setDescription('🔮 Priority Pro AI — faster, sharper answers')
+                .addStringOption((o) => o.setName('prompt').setDescription('Question for Krims Code Pro').setRequired(true))
+            )
+            .addSubcommand((sub) =>
+              sub
+                .setName('summarize')
+                .setDescription('📝 Summarize text or notes into crisp bullet points')
+                .addStringOption((o) => o.setName('text').setDescription('Text to summarize').setRequired(true))
+            )
         )
-        .addSubcommand((sub) =>
-          sub.setName('status').setDescription('🔮 View Krims Code Pro tier status, 1.25x XP & gateway ping')
+        .addSubcommandGroup((grp) =>
+          grp
+            .setName('mod')
+            .setDescription('🛡️ Pro Moderation & Channel Control')
+            .addSubcommand((sub) =>
+              sub
+                .setName('purge')
+                .setDescription('🧹 Bulk delete 1–50 recent messages')
+                .addIntegerOption((o) => o.setName('amount').setDescription('Number of messages (1-50)').setMinValue(1).setMaxValue(50).setRequired(true))
+            )
+            .addSubcommand((sub) =>
+              sub
+                .setName('slowmode')
+                .setDescription('⏱️ Set channel slowmode (0-3600 seconds)')
+                .addIntegerOption((o) => o.setName('seconds').setDescription('Slowmode seconds (0 to disable)').setMinValue(0).setMaxValue(3600).setRequired(true))
+            )
+            .addSubcommand((sub) => sub.setName('lock').setDescription('🔒 Lock current channel for @everyone'))
+            .addSubcommand((sub) => sub.setName('unlock').setDescription('🔓 Unlock current channel for @everyone'))
         )
-        .addSubcommand((sub) =>
-          sub.setName('audit').setDescription('🛡️ Run a Pro Server Security & Channel Health Audit')
-        )
-        .addSubcommand((sub) =>
-          sub
-            .setName('announce')
-            .setDescription('📢 Send a Mystic Purple Pro announcement card')
-            .addStringOption((o) => o.setName('title').setDescription('Announcement title').setRequired(true))
-            .addStringOption((o) => o.setName('message').setDescription('Announcement body').setRequired(true))
-            .addChannelOption((o) => o.setName('channel').setDescription('Target channel (defaults to current)'))
+        .addSubcommandGroup((grp) =>
+          grp
+            .setName('server')
+            .setDescription('📊 Pro Server Telemetry, Audit & Announcements')
+            .addSubcommand((sub) =>
+              sub.setName('status').setDescription('🔮 View Krims Code Pro tier status, 1.25x XP & gateway ping')
+            )
+            .addSubcommand((sub) =>
+              sub.setName('audit').setDescription('🛡️ Run a Pro Server Security & Channel Health Audit')
+            )
+            .addSubcommand((sub) =>
+              sub.setName('info').setDescription('📈 Detailed server stats, boosts & member breakdown')
+            )
+            .addSubcommand((sub) =>
+              sub
+                .setName('announce')
+                .setDescription('📢 Send a Mystic Purple Pro announcement card')
+                .addStringOption((o) => o.setName('title').setDescription('Announcement title').setRequired(true))
+                .addStringOption((o) => o.setName('message').setDescription('Announcement body').setRequired(true))
+                .addChannelOption((o) => o.setName('channel').setDescription('Target channel (defaults to current)'))
+            )
         ),
     ].map((c) => c.toJSON());
 
@@ -94,9 +132,10 @@ export async function startProBotEngine(aiProvider) {
       }).catch(() => {});
     }
 
+    const group = interaction.options.getSubcommandGroup(false);
     const sub = interaction.options.getSubcommand();
 
-    if (sub === 'status') {
+    if (group === 'server' && sub === 'status') {
       const st = getGuildPremiumStatus(interaction.guild.id);
       const isPrem = Boolean(st?.isPremium || st?.tier === 'premium');
       const embed = new EmbedBuilder()
@@ -111,7 +150,7 @@ export async function startProBotEngine(aiProvider) {
       return interaction.reply({ embeds: [embed] }).catch(() => {});
     }
 
-    if (sub === 'audit') {
+    if (group === 'server' && sub === 'audit') {
       const g = interaction.guild;
       const textCount = g.channels.cache.filter((c) => c.isTextBased?.()).size;
       const roleCount = g.roles.cache.size;
@@ -129,9 +168,25 @@ export async function startProBotEngine(aiProvider) {
       return interaction.reply({ embeds: [embed], ephemeral: true }).catch(() => {});
     }
 
-    if (sub === 'announce') {
+    if (group === 'server' && sub === 'info') {
+      const g = interaction.guild;
+      const embed = new EmbedBuilder()
+        .setColor(0x8a2be2)
+        .setTitle(`📈 ${g.name} — Pro Server Info`)
+        .setThumbnail(g.iconURL() || null)
+        .addFields(
+          { name: 'Members', value: `\`${g.memberCount}\``, inline: true },
+          { name: 'Boosts', value: `\`${g.premiumSubscriptionCount || 0}\` (Tier ${g.premiumTier})`, inline: true },
+          { name: 'Channels / Roles', value: `\`${g.channels.cache.size}\` / \`${g.roles.cache.size}\``, inline: true }
+        )
+        .setFooter({ text: 'Krims Code Pro • Server Telemetry' })
+        .setTimestamp();
+      return interaction.reply({ embeds: [embed] }).catch(() => {});
+    }
+
+    if (group === 'server' && sub === 'announce') {
       if (!interaction.member?.permissions?.has(PermissionFlagsBits.ManageGuild)) {
-        return interaction.reply({ content: '❌ You need **Manage Server** to use `/pro announce`.', ephemeral: true });
+        return interaction.reply({ content: '❌ You need **Manage Server** to use `/pro server announce`.', ephemeral: true });
       }
       const title = interaction.options.getString('title', true);
       const body = interaction.options.getString('message', true);
@@ -146,16 +201,37 @@ export async function startProBotEngine(aiProvider) {
       return interaction.reply({ content: `✅ Pro announcement posted in <#${target.id}>!`, ephemeral: true });
     }
 
-    if (sub === 'ai') {
-      const promptText = interaction.options.getString('prompt', true);
+    if (group === 'mod') {
+      if (!interaction.member?.permissions?.has(PermissionFlagsBits.ManageMessages)) {
+        return interaction.reply({ content: '❌ You need **Manage Messages** to use `/pro mod`.', ephemeral: true });
+      }
+      if (sub === 'purge') {
+        const amt = interaction.options.getInteger('amount', true);
+        const deleted = await interaction.channel.bulkDelete(amt, true).catch(() => null);
+        return interaction.reply({ content: `🧹 Purged **${deleted ? deleted.size : 0}** messages.`, ephemeral: true });
+      }
+      if (sub === 'slowmode') {
+        const secs = interaction.options.getInteger('seconds', true);
+        await interaction.channel.setRateLimitPerUser(secs).catch(() => {});
+        return interaction.reply({ content: secs === 0 ? '⏱️ Slowmode disabled.' : `⏱️ Slowmode set to **${secs}s**.`, ephemeral: true });
+      }
+      if (sub === 'lock' || sub === 'unlock') {
+        const allow = sub === 'unlock' ? null : false;
+        await interaction.channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { SendMessages: allow }).catch(() => {});
+        return interaction.reply({ content: sub === 'lock' ? '🔒 Channel locked for `@everyone`.' : '🔓 Channel unlocked for `@everyone`.' });
+      }
+    }
+
+    if (group === 'ai') {
       if (typeof aiProvider !== 'function') {
         return interaction.reply({ content: '⚠️ Pro AI engine is warming up.', ephemeral: true });
       }
       await interaction.deferReply();
       try {
-        const replyText = await aiProvider(
-          `You are Krims Code Pro (Pro-tier AI, sharper than Normal, below Premium). User (${interaction.user.username}): ${promptText}`
-        );
+        const input = sub === 'summarize'
+          ? `Summarize this into 3-5 crisp bullet points:\n\n${interaction.options.getString('text', true)}`
+          : `You are Krims Code Pro (Pro-tier AI, sharper than Normal, below Premium). User (${interaction.user.username}): ${interaction.options.getString('prompt', true)}`;
+        const replyText = await aiProvider(input);
         return interaction.editReply(String(replyText || 'No response.').slice(0, 1900));
       } catch {
         return interaction.editReply('⚠️ Pro AI hit a temporary limit.');
