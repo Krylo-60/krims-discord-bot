@@ -3230,6 +3230,7 @@ client.on('interactionCreate', async (interaction) => {
         selfrole_giveaway: { id: '1569122005213642814', name: '🎉 Giveaway Alerts', ping: true },
         selfrole_event: { id: '1569122006304161893', name: '🎪 Community Events', ping: true },
         selfrole_uptime: { id: '1561181300109484052', name: '🌐 Uptime & Maintenance Alerts', ping: true },
+        selfrole_upload: { id: '1578823750407684119', name: '📺 Upload Ping', ping: true },
         selfrole_beta: { id: '1561181299010568194', name: '🚀 Beta Announcements', ping: true },
         selfrole_chat_reviver: { id: '1569122007432298687', name: '💬 Chat Reviver', ping: false },
         selfrole_creator: { id: '1569122009512939640', name: '🎨 Creator & Media', ping: false },
