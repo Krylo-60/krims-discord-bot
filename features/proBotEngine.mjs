@@ -1,4 +1,13 @@
-import { Client, GatewayIntentBits, ActivityType, EmbedBuilder } from 'discord.js';
+import {
+  Client,
+  GatewayIntentBits,
+  ActivityType,
+  EmbedBuilder,
+  SlashCommandBuilder,
+  REST,
+  Routes,
+  PermissionFlagsBits,
+} from 'discord.js';
 import { getGuildPremiumStatus } from './premiumManager.mjs';
 
 export const PRO_BOT_ID = '1572758718091890818';
@@ -33,12 +42,116 @@ export async function startProBotEngine(aiProvider) {
     ],
   });
 
-  proClient.once('ready', () => {
+  proClient.once('ready', async () => {
     console.log(`[ProBot] 🔮 Krims Code Pro online as ${proClient.user.tag} (${proClient.guilds.cache.size} guilds)`);
     proClient.user.setPresence({
       activities: [{ name: 'Krims Code Pro ⚡ • Pro Tier', type: ActivityType.Playing }],
       status: 'online',
     });
+
+    // Register Pro-exclusive slash commands (distinct from Normal & Premium)
+    const proCommands = [
+      new SlashCommandBuilder()
+        .setName('pro-ai')
+        .setDescription('🔮 Priority Pro AI — faster, sharper answers (Pro Tier)')
+        .addStringOption((o) => o.setName('prompt').setDescription('Question for Krims Code Pro').setRequired(true)),
+      new SlashCommandBuilder()
+        .setName('pro-status')
+        .setDescription('🔮 View Krims Code Pro tier status, 1.25x XP & gateway ping'),
+      new SlashCommandBuilder()
+        .setName('pro-audit')
+        .setDescription('🛡️ Run a Pro Server Security & Channel Health Audit'),
+      new SlashCommandBuilder()
+        .setName('pro-announce')
+        .setDescription('📢 Send a Mystic Purple Pro announcement card')
+        .addStringOption((o) => o.setName('title').setDescription('Announcement title').setRequired(true))
+        .addStringOption((o) => o.setName('message').setDescription('Announcement body').setRequired(true))
+        .addChannelOption((o) => o.setName('channel').setDescription('Target channel (defaults to current)')),
+    ].map((c) => c.toJSON());
+
+    try {
+      const rest = new REST({ version: '10' }).setToken(token);
+      await rest.put(Routes.applicationCommands(proClient.user.id), { body: proCommands });
+      console.log(`[ProBot] ✅ Registered ${proCommands.length} Pro-exclusive slash commands.`);
+    } catch (err) {
+      console.warn('[ProBot] Slash command registration notice:', err.message);
+    }
+  });
+
+  proClient.on('interactionCreate', async (interaction) => {
+    if (!interaction.isChatInputCommand() || !interaction.guild) return;
+    if (!hasProAccess(interaction.guild.id)) {
+      return interaction.reply({
+        content: '🔮 **Krims Code Pro** is not unlocked in this server yet! Unlock it **FREE with 5,000 KR** at https://www.krims-code.net/rewards',
+        ephemeral: true,
+      }).catch(() => {});
+    }
+
+    if (interaction.commandName === 'pro-status') {
+      const st = getGuildPremiumStatus(interaction.guild.id);
+      const isPrem = Boolean(st?.isPremium || st?.tier === 'premium');
+      const embed = new EmbedBuilder()
+        .setColor(0x8a2be2)
+        .setTitle('🔮 Krims Code Pro — Status & Tier')
+        .addFields(
+          { name: 'Active Tier', value: isPrem ? '👑 Premium (Full)' : '🔮 Pro Tier', inline: true },
+          { name: 'XP Boost', value: isPrem ? '`2.0x`' : '`1.25x`', inline: true },
+          { name: 'Ping', value: `\`${proClient.ws.ping}ms\``, inline: true }
+        )
+        .setFooter({ text: 'Krims Code Pro • Pro > Normal, < Premium' });
+      return interaction.reply({ embeds: [embed] }).catch(() => {});
+    }
+
+    if (interaction.commandName === 'pro-audit') {
+      const g = interaction.guild;
+      const textCount = g.channels.cache.filter((c) => c.isTextBased?.()).size;
+      const roleCount = g.roles.cache.size;
+      const embed = new EmbedBuilder()
+        .setColor(0x8a2be2)
+        .setTitle('🛡️ Pro Server Health Audit')
+        .addFields(
+          { name: 'Server', value: g.name, inline: true },
+          { name: 'Members', value: `\`${g.memberCount}\``, inline: true },
+          { name: 'Text Channels / Roles', value: `\`${textCount}\` ch / \`${roleCount}\` roles`, inline: true },
+          { name: 'Verification Level', value: `\`Level ${g.verificationLevel}\``, inline: true }
+        )
+        .setFooter({ text: 'Krims Code Pro • Security Audit' })
+        .setTimestamp();
+      return interaction.reply({ embeds: [embed], ephemeral: true }).catch(() => {});
+    }
+
+    if (interaction.commandName === 'pro-announce') {
+      if (!interaction.member?.permissions?.has(PermissionFlagsBits.ManageGuild)) {
+        return interaction.reply({ content: '❌ You need **Manage Server** to use `/pro-announce`.', ephemeral: true });
+      }
+      const title = interaction.options.getString('title', true);
+      const body = interaction.options.getString('message', true);
+      const target = interaction.options.getChannel('channel') || interaction.channel;
+      const embed = new EmbedBuilder()
+        .setColor(0x8a2be2)
+        .setTitle(`🔮 ${title}`)
+        .setDescription(body)
+        .setFooter({ text: `Announced by ${interaction.user.username} • Krims Code Pro` })
+        .setTimestamp();
+      await target.send({ embeds: [embed] }).catch(() => {});
+      return interaction.reply({ content: `✅ Pro announcement posted in <#${target.id}>!`, ephemeral: true });
+    }
+
+    if (interaction.commandName === 'pro-ai') {
+      const promptText = interaction.options.getString('prompt', true);
+      if (typeof aiProvider !== 'function') {
+        return interaction.reply({ content: '⚠️ Pro AI engine is warming up.', ephemeral: true });
+      }
+      await interaction.deferReply();
+      try {
+        const replyText = await aiProvider(
+          `You are Krims Code Pro (Pro-tier AI, sharper than Normal, below Premium). User (${interaction.user.username}): ${promptText}`
+        );
+        return interaction.editReply(String(replyText || 'No response.').slice(0, 1900));
+      } catch {
+        return interaction.editReply('⚠️ Pro AI hit a temporary limit.');
+      }
+    }
   });
 
   proClient.on('messageCreate', async (message) => {
