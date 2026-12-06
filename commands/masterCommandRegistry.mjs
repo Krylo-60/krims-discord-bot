@@ -1016,7 +1016,23 @@ export const masterCommandBuilders = [
 
   new SlashCommandBuilder()
     .setName('emojis')
-    .setDescription('✨ View all official custom Application Emojis available across Krims Code AI!')
+    .setDescription('✨ View all official custom Application Emojis available across Krims Code AI!'),
+
+  new SlashCommandBuilder()
+    .setName('setup-server')
+    .setDescription('⚡ 1-Click FREE Server Builder: Auto-create clean channels, rules & support hub in 5s!')
+    .addStringOption(opt =>
+      opt.setName('template')
+        .setDescription('Choose your server layout template')
+        .setRequired(true)
+        .addChoices(
+          { name: '🎮 Gaming / SMP Server', value: 'smp' },
+          { name: '📺 YouTube / Creator Hub', value: 'creator' },
+          { name: '💻 Dev / Coding Community', value: 'dev' },
+          { name: '💬 General Community', value: 'community' }
+        )
+    )
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 ];
 
 /**

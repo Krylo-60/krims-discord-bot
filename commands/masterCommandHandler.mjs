@@ -300,6 +300,122 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // ⚡ 1-CLICK FREE SERVER BUILDER (/setup-server)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'setup-server') {
+      if (!interaction.guild) {
+        return interaction.reply({ content: '❌ `/setup-server` can only be used inside a server!', ephemeral: true });
+      }
+      const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+                      interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
+                      interaction.user.id === '1414143825538191373';
+      if (!isAdmin) {
+        return interaction.reply({ content: '❌ You need **Administrator** or **Manage Server** to run `/setup-server`.', ephemeral: true });
+      }
+      await interaction.deferReply();
+      try {
+        const tpl = interaction.options?.getString('template') || 'community';
+        const g = interaction.guild;
+        const { ChannelType } = await import('discord.js');
+        const specs = {
+          smp: {
+            label: '🎮 Gaming / SMP',
+            categories: [
+              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
+              { name: '💬 SMP COMMUNITY', channels: ['💬・general-chat', '⚔️・smp-clips', '🤖・bot-commands', '🎫・support'] },
+              { name: '🔊 VOICE', voice: ['🔊・Squad Voice', '🎮・Gaming Lounge'] },
+            ],
+          },
+          creator: {
+            label: '📺 YouTube / Creator',
+            categories: [
+              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '📺・uploads', '👋・welcome'] },
+              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎨・fan-art', '🤖・bot-commands', '🎫・support'] },
+              { name: '🔊 VOICE', voice: ['🎙️・Stage / Stream', '🔊・Chill Lounge'] },
+            ],
+          },
+          dev: {
+            label: '💻 Dev / Coding',
+            categories: [
+              { name: '📌 INFO', channels: ['📜・rules', '📢・updates', '👋・welcome'] },
+              { name: '💬 DEVELOPERS', channels: ['💬・dev-chat', '🧑‍💻・code-help', '🤖・bot-commands', '🐛・bug-reports'] },
+              { name: '🔊 VOICE', voice: ['💻・Pair Programming', '🔊・Dev Lounge'] },
+            ],
+          },
+          community: {
+            label: '💬 Community Hub',
+            categories: [
+              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
+              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎉・giveaways', '🤖・bot-commands', '🎫・support'] },
+              { name: '🔊 VOICE', voice: ['🔊・Main Lounge', '🎵・Music & Chill'] },
+            ],
+          },
+        };
+        const chosen = specs[tpl] || specs.community;
+        const created = [];
+        let rulesCh = null;
+        for (const catSpec of chosen.categories) {
+          let cat = g.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catSpec.name.toLowerCase());
+          if (!cat) {
+            cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory });
+            created.push(`📁 ${catSpec.name}`);
+          }
+          for (const chName of (catSpec.channels || [])) {
+            let ch = g.channels.cache.find((c) => c.parentId === cat.id && c.name === chName);
+            if (!ch) {
+              const isReadOnly = /rules|announcements|updates|uploads/.test(chName);
+              ch = await g.channels.create({
+                name: chName,
+                type: ChannelType.GuildText,
+                parent: cat.id,
+                ...(isReadOnly ? { permissionOverwrites: [{ id: g.roles.everyone.id, deny: ['SendMessages'] }] } : {}),
+              });
+              created.push(`#${chName}`);
+            }
+            if (chName.includes('rules')) rulesCh = ch;
+          }
+          for (const vName of (catSpec.voice || [])) {
+            const exists = g.channels.cache.find((c) => c.parentId === cat.id && c.name === vName);
+            if (!exists) {
+              await g.channels.create({ name: vName, type: ChannelType.GuildVoice, parent: cat.id });
+              created.push(`🔊 ${vName}`);
+            }
+          }
+        }
+        if (rulesCh) {
+          const rulesEmbed = new EmbedBuilder()
+            .setColor(0x00f2ff)
+            .setTitle(`📜 ${g.name} — Server Rules`)
+            .setDescription(
+              '1. Be respectful to all members and staff.\n' +
+              '2. No spam, scams, NSFW, or unauthorized self-promo.\n' +
+              '3. Keep topics in their matching channels & follow Discord ToS.'
+            )
+            .setFooter({ text: 'Built in 5s with Krims Code AI™ (/setup-server)' });
+          const inviteRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+              .setLabel('🤖 Add Krims Code AI (Free)')
+              .setStyle(ButtonStyle.Link)
+              .setURL('https://discord.com/oauth2/authorize?client_id=1562586215822266599&permissions=8&scope=bot%20applications.commands')
+          );
+          await rulesCh.send({ embeds: [rulesEmbed], components: [inviteRow] }).catch(() => {});
+        }
+        const doneEmbed = new EmbedBuilder()
+          .setColor(0x10b981)
+          .setTitle(`⚡ 1-Click Server Setup Complete! (${chosen.label})`)
+          .setDescription(
+            created.length > 0
+              ? `Created **${created.length}** items:\n${created.slice(0, 20).map((x) => `• ${x}`).join('\n')}`
+              : 'All template categories & channels already existed — nothing duplicated!'
+          )
+          .setFooter({ text: '100% Free • Krims Code AI™' });
+        return interaction.editReply({ embeds: [doneEmbed] });
+      } catch (err) {
+        return interaction.editReply({ content: `❌ Server setup failed: ${err.message}` });
+      }
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 🔊 JOIN-TO-CREATE (JTC) VOICE ENGINE
     // ──────────────────────────────────────────────────────────
     if (commandName === 'jtc' || commandName === 'setupjtc') {
