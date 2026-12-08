@@ -14545,19 +14545,24 @@ const server = http.createServer(async (req, res) => {
           let createdChannels = 0;
           let rulesChannel = null;
           let welcomeChannel = null;
+          const buildErrors = [];
 
           for (const r of roles.slice(0, 20)) {
             const rName = String(r.name || '').trim().slice(0, 80);
             if (!rName) continue;
             const exists = guild.roles.cache.find(x => x.name.toLowerCase() === rName.toLowerCase());
             if (!exists) {
-              await guild.roles.create({
-                name: rName,
-                color: r.color || '#00f2ff',
-                hoist: !!r.hoist,
-                reason: 'Krims Server Builder',
-              }).catch(() => {});
-              createdRoles++;
+              try {
+                await guild.roles.create({
+                  name: rName,
+                  color: r.color || '#00f2ff',
+                  hoist: !!r.hoist,
+                  reason: 'Krims Server Builder',
+                });
+                createdRoles++;
+              } catch (e) {
+                buildErrors.push(`role(${rName}): ${e.message}`);
+              }
             }
           }
 
@@ -14566,12 +14571,16 @@ const server = http.createServer(async (req, res) => {
             if (!catName) continue;
             let catCh = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catName.toLowerCase());
             if (!catCh) {
-              catCh = await guild.channels.create({
-                name: catName,
-                type: ChannelType.GuildCategory,
-                reason: 'Krims Server Builder',
-              }).catch(() => null);
-              if (catCh) createdChannels++;
+              try {
+                catCh = await guild.channels.create({
+                  name: catName,
+                  type: ChannelType.GuildCategory,
+                  reason: 'Krims Server Builder',
+                });
+                if (catCh) createdChannels++;
+              } catch (e) {
+                buildErrors.push(`cat(${catName}): ${e.message}`);
+              }
             }
 
             for (const ch of (cat.channels || []).slice(0, 15)) {
@@ -14581,13 +14590,29 @@ const server = http.createServer(async (req, res) => {
               const targetType = isVoice ? ChannelType.GuildVoice : ChannelType.GuildText;
               let existingCh = guild.channels.cache.find(c => c.name.toLowerCase() === chName.toLowerCase() && c.type === targetType);
               if (!existingCh) {
-                existingCh = await guild.channels.create({
-                  name: chName,
-                  type: targetType,
-                  parent: catCh?.id,
-                  reason: 'Krims Server Builder',
-                }).catch(() => null);
-                if (existingCh) createdChannels++;
+                try {
+                  existingCh = await guild.channels.create({
+                    name: chName,
+                    type: targetType,
+                    ...(catCh?.id ? { parent: catCh.id } : {}),
+                    reason: 'Krims Server Builder',
+                  });
+                  if (existingCh) createdChannels++;
+                } catch (e) {
+                  // Fallback to normalized ASCII-safe name if Discord rejects fancy Unicode
+                  const safeName = chName.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 90) || 'channel';
+                  try {
+                    existingCh = await guild.channels.create({
+                      name: safeName,
+                      type: targetType,
+                      ...(catCh?.id ? { parent: catCh.id } : {}),
+                      reason: 'Krims Server Builder (fallback)',
+                    });
+                    if (existingCh) createdChannels++;
+                  } catch (e2) {
+                    buildErrors.push(`ch(${chName}): ${e2.message}`);
+                  }
+                }
               }
               const norm = chName.normalize('NFKD').toLowerCase();
               if (!isVoice && existingCh && norm.includes('rule') && !rulesChannel) rulesChannel = existingCh;
@@ -14607,7 +14632,7 @@ const server = http.createServer(async (req, res) => {
           }
 
           res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-          return res.end(JSON.stringify({ ok: true, guildName: guild.name, createdRoles, createdChannels }));
+          return res.end(JSON.stringify({ ok: true, guildName: guild.name, createdRoles, createdChannels, errors: buildErrors.slice(0, 10) }));
         } catch (err) {
           res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
           return res.end(JSON.stringify({ error: err.message }));
