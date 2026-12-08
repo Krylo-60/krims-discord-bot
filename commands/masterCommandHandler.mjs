@@ -316,9 +316,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
       try {
         const tpl = interaction.options?.getString('template') || 'community';
         const g = interaction.guild;
+        await g.roles.fetch().catch(() => null);
         await g.channels.fetch().catch(() => null);
         const everyoneId = g.roles?.everyone?.id || g.id;
         const { ChannelType } = await import('discord.js');
+        const toAsciiName = (raw, fallback = 'channel') =>
+          String(raw || '').normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 90) || fallback;
         const specs = {
           smp: {
             label: '🎮 Gaming / SMP',
@@ -355,32 +358,65 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         };
         const chosen = specs[tpl] || specs.community;
         const created = [];
+        const setupErrors = [];
         let rulesCh = null;
         for (const catSpec of chosen.categories) {
-          let cat = g.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catSpec.name.toLowerCase());
+          let cat = g.channels.cache.find((c) => c && c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catSpec.name.toLowerCase());
           if (!cat) {
-            cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory });
-            created.push(`📁 ${catSpec.name}`);
+            try {
+              cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory });
+            } catch (catErr) {
+              try {
+                cat = await g.channels.create({ name: toAsciiName(catSpec.name, 'category'), type: ChannelType.GuildCategory });
+              } catch (catErr2) {
+                setupErrors.push(`Category ${catSpec.name}: ${catErr2.message}`);
+              }
+            }
+            if (cat) created.push(`📁 ${cat.name}`);
           }
+          const parentId = cat?.id || undefined;
           for (const chName of (catSpec.channels || [])) {
-            let ch = g.channels.cache.find((c) => c.parentId === cat.id && c.name === chName);
+            let ch = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && c.name === chName);
             if (!ch) {
               const isReadOnly = /rules|announcements|updates|uploads/.test(chName);
-              ch = await g.channels.create({
-                name: chName,
-                type: ChannelType.GuildText,
-                parent: cat.id,
-                ...(isReadOnly && everyoneId ? { permissionOverwrites: [{ id: everyoneId, deny: [PermissionFlagsBits.SendMessages] }] } : {}),
-              });
-              created.push(`#${chName}`);
+              const overwrites = isReadOnly && everyoneId ? [{ id: everyoneId, deny: [PermissionFlagsBits.SendMessages] }] : undefined;
+              try {
+                ch = await g.channels.create({
+                  name: chName,
+                  type: ChannelType.GuildText,
+                  ...(parentId ? { parent: parentId } : {}),
+                  ...(overwrites ? { permissionOverwrites: overwrites } : {}),
+                });
+              } catch (chErr) {
+                try {
+                  ch = await g.channels.create({
+                    name: toAsciiName(chName, 'channel'),
+                    type: ChannelType.GuildText,
+                    ...(parentId ? { parent: parentId } : {}),
+                    ...(overwrites ? { permissionOverwrites: overwrites } : {}),
+                  });
+                } catch (chErr2) {
+                  setupErrors.push(`#${chName}: ${chErr2.message}`);
+                }
+              }
+              if (ch) created.push(`#${ch.name}`);
             }
-            if (chName.includes('rules')) rulesCh = ch;
+            if (ch && chName.includes('rules')) rulesCh = ch;
           }
           for (const vName of (catSpec.voice || [])) {
-            const exists = g.channels.cache.find((c) => c.parentId === cat.id && c.name === vName);
+            const exists = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && c.name === vName);
             if (!exists) {
-              await g.channels.create({ name: vName, type: ChannelType.GuildVoice, parent: cat.id });
-              created.push(`🔊 ${vName}`);
+              let vch = null;
+              try {
+                vch = await g.channels.create({ name: vName, type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
+              } catch (vErr) {
+                try {
+                  vch = await g.channels.create({ name: toAsciiName(vName, 'voice'), type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
+                } catch (vErr2) {
+                  setupErrors.push(`🔊 ${vName}: ${vErr2.message}`);
+                }
+              }
+              if (vch) created.push(`🔊 ${vch.name}`);
             }
           }
         }
@@ -398,17 +434,18 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
             new ButtonBuilder()
               .setLabel('🤖 Add Krims Code AI (Free)')
               .setStyle(ButtonStyle.Link)
-              .setURL('https://discord.com/oauth2/authorize?client_id=1562586215822266599&permissions=8&scope=bot%20applications.commands')
+              .setURL('https://discord.com/oauth2/authorize?client_id=1523794466740371586&permissions=8&scope=bot%20applications.commands')
           );
           await rulesCh.send({ embeds: [rulesEmbed], components: [inviteRow] }).catch(() => {});
         }
         const doneEmbed = new EmbedBuilder()
-          .setColor(0x10b981)
-          .setTitle(`⚡ 1-Click Server Setup Complete! (${chosen.label})`)
+          .setColor(setupErrors.length && created.length === 0 ? 0xef4444 : 0x10b981)
+          .setTitle(setupErrors.length && created.length === 0 ? `⚠️ Server Setup Blocked (${chosen.label})` : `⚡ 1-Click Server Setup Complete! (${chosen.label})`)
           .setDescription(
-            created.length > 0
+            (created.length > 0
               ? `Created **${created.length}** items:\n${created.slice(0, 20).map((x) => `• ${x}`).join('\n')}`
-              : 'All template categories & channels already existed — nothing duplicated!'
+              : (setupErrors.length === 0 ? 'All template categories & channels already existed — nothing duplicated!' : 'No items could be created.')) +
+            (setupErrors.length ? `\n\n⚠️ **Errors:**\n${setupErrors.slice(0, 5).map((e) => `• ${e}`).join('\n')}` : '')
           )
           .setFooter({ text: '100% Free • Krims Code AI™' });
         return interaction.editReply({ embeds: [doneEmbed] });
