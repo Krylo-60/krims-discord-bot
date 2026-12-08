@@ -1167,7 +1167,7 @@ async function startNextDuel(guild) {
       topic: `Active 1v1 PvP Duel: ${challenger.user.tag} vs ${challenged.user.tag}. Type /endduel to finish.`,
       permissionOverwrites: [
         {
-          id: guild.roles.everyone.id,
+          id: (guild.roles?.everyone?.id || guild.id),
           deny: [PermissionFlagsBits.ViewChannel]
         },
         {
@@ -1854,7 +1854,7 @@ client.once('ready', async () => {
         try {
           const overwrites = [
             {
-              id: guild.roles.everyone.id,
+              id: (guild.roles?.everyone?.id || guild.id),
               allow: [PermissionFlagsBits.ViewChannel],
               deny: [PermissionFlagsBits.SendMessages]
             }
@@ -2987,7 +2987,7 @@ client.on('interactionCreate', async (interaction) => {
         });
 
         await ticketCh.permissionOverwrites.set([
-          { id: interaction.guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+          { id: (interaction.guild.roles?.everyone?.id || interaction.guild.id), type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
           { id: interaction.user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
           { id: client.user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] }
         ]).catch(e => console.warn('[Select Ticket] Non-fatal overwrite warning:', e.message));
@@ -4968,7 +4968,7 @@ client.on('interactionCreate', async (interaction) => {
 
         await channel.permissionOverwrites.set([
           {
-            id: interaction.guild.roles.everyone.id,
+            id: (interaction.guild.roles?.everyone?.id || interaction.guild.id),
             type: OverwriteType.Role,
             deny: [PermissionFlagsBits.ViewChannel]
           },
@@ -7697,7 +7697,7 @@ client.on('interactionCreate', async (interaction) => {
       });
 
       await channel.permissionOverwrites.set([
-        { id: interaction.guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+        { id: (interaction.guild.roles?.everyone?.id || interaction.guild.id), type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
         { id: interaction.user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
         { id: client.user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] }
       ]).catch(e => console.warn('[/ticket] Non-fatal overwrite warning:', e.message));
@@ -7745,7 +7745,7 @@ client.on('interactionCreate', async (interaction) => {
 
       await channel.permissionOverwrites.set([
         {
-          id: interaction.guild.roles.everyone.id,
+          id: (interaction.guild.roles?.everyone?.id || interaction.guild.id),
           type: OverwriteType.Role,
           deny: [PermissionFlagsBits.ViewChannel]
         },
@@ -12023,7 +12023,7 @@ client.on('messageCreate', async (message) => {
 
       await channel.permissionOverwrites.set([
         {
-          id: message.guild.roles.everyone.id,
+          id: (message.guild.roles?.everyone?.id || message.guild.id),
           type: OverwriteType.Role,
           deny: [PermissionFlagsBits.ViewChannel]
         },

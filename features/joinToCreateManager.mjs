@@ -299,7 +299,7 @@ export async function handleJtcVoiceStateUpdate(oldState, newState, client) {
       // Overwrites: Member gets full manager permissions over their dynamic room!
       const permissionOverwrites = [
         {
-          id: guild.roles.everyone.id,
+          id: (guild.roles?.everyone?.id || guild.id),
           type: OverwriteType.Role,
           allow: [
             PermissionFlagsBits.ViewChannel,
@@ -718,7 +718,7 @@ export async function handleJtcSetup(guild, initiatorUser) {
       userLimit: 1, // Hub is limited to 1 so members enter and get moved immediately!
       permissionOverwrites: [
         {
-          id: guild.roles.everyone.id,
+          id: (guild.roles?.everyone?.id || guild.id),
           type: OverwriteType.Role,
           allow: [
             PermissionFlagsBits.ViewChannel,

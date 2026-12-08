@@ -1032,6 +1032,11 @@ export const masterCommandBuilders = [
           { name: '💬 General Community', value: 'community' }
         )
     )
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
+  new SlashCommandBuilder()
+    .setName('export-template')
+    .setDescription('📦 Export this server layout into a builder.krims-code.net blueprint!')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 ];
 

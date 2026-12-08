@@ -455,6 +455,81 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // 📦 1-CLICK SERVER TEMPLATE EXPORT (/export-template)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'export-template') {
+      if (!interaction.guild) {
+        return interaction.reply({ content: '❌ `/export-template` can only be used inside a server!', ephemeral: true });
+      }
+      const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+                      interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
+                      interaction.user.id === '1414143825538191373';
+      if (!isAdmin) {
+        return interaction.reply({ content: '❌ You need **Administrator** or **Manage Server** to run `/export-template`.', ephemeral: true });
+      }
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const g = interaction.guild;
+        await g.roles.fetch().catch(() => null);
+        await g.channels.fetch().catch(() => null);
+
+        const roles = Array.from(g.roles.cache.values())
+          .filter(r => r && r.id !== g.id && !r.managed)
+          .sort((a, b) => b.position - a.position)
+          .slice(0, 15)
+          .map(r => ({ name: r.name, color: r.hexColor || '#00f2ff', hoist: !!r.hoist }));
+
+        const cats = Array.from(g.channels.cache.values())
+          .filter(c => c && c.type === ChannelType.GuildCategory)
+          .sort((a, b) => a.position - b.position)
+          .slice(0, 10);
+
+        const categories = cats.map(cat => ({
+          name: cat.name,
+          channels: Array.from(g.channels.cache.values())
+            .filter(c => c && c.parentId === cat.id && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildVoice))
+            .sort((a, b) => a.position - b.position)
+            .slice(0, 12)
+            .map(c => ({ name: c.name, type: c.type === ChannelType.GuildVoice ? 'voice' : 'text' })),
+        }));
+
+        const uncategorized = Array.from(g.channels.cache.values())
+          .filter(c => c && !c.parentId && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildVoice))
+          .sort((a, b) => a.position - b.position)
+          .slice(0, 10)
+          .map(c => ({ name: c.name, type: c.type === ChannelType.GuildVoice ? 'voice' : 'text' }));
+        if (uncategorized.length) {
+          categories.unshift({ name: 'GENERAL', channels: uncategorized });
+        }
+
+        const blueprint = { serverName: g.name, roles, categories };
+        const jsonStr = JSON.stringify(blueprint, null, 2);
+        const encoded = Buffer.from(JSON.stringify(blueprint), 'utf8').toString('base64url');
+        const builderUrl = encoded.length <= 1600 ? `https://builder.krims-code.net/?bp=${encoded}` : 'https://builder.krims-code.net';
+
+        const { AttachmentBuilder } = await import('discord.js');
+        const file = new AttachmentBuilder(Buffer.from(jsonStr, 'utf8'), { name: `${g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'server'}-blueprint.json` });
+        const exportEmbed = new EmbedBuilder()
+          .setColor(0x00f2ff)
+          .setTitle(`📦 Exported Server Blueprint — ${g.name}`)
+          .setDescription(
+            `Captured **${roles.length}** roles and **${categories.reduce((a, c) => a + c.channels.length, 0)}** channels across **${categories.length}** categories.\n\n` +
+            (encoded.length <= 1600
+              ? 'Click **Open in Server Builder** below to edit or clone this layout into any server!'
+              : 'Blueprint JSON is attached below — copy/import it at **https://builder.krims-code.net**.')
+          )
+          .setFooter({ text: 'Krims Code AI™ • Server Builder Export' });
+
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setLabel('Open in Server Builder').setStyle(ButtonStyle.Link).setURL(builderUrl)
+        );
+        return interaction.editReply({ embeds: [exportEmbed], components: [row], files: [file] });
+      } catch (err) {
+        return interaction.editReply({ content: `❌ Export failed: ${err.message}` });
+      }
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 🔊 JOIN-TO-CREATE (JTC) VOICE ENGINE
     // ──────────────────────────────────────────────────────────
     if (commandName === 'jtc' || commandName === 'setupjtc') {

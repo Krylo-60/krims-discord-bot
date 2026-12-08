@@ -82,7 +82,7 @@ export async function setupStatCounters(guild) {
   const { memberCount, onlineCount, boostCount } = await computeCounts(guild);
   const lockedPerms = [
     {
-      id: guild.roles.everyone.id,
+      id: (guild.roles?.everyone?.id || guild.id),
       deny: [PermissionFlagsBits.Connect],
       allow: [PermissionFlagsBits.ViewChannel],
     },

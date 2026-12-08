@@ -131,7 +131,7 @@ export async function setupBotDevApplicationChannel(guild) {
       topic: 'Official Developer Application Portal for Krims Code AI. Click the button to apply!',
       permissionOverwrites: [
         {
-          id: guild.roles.everyone.id,
+          id: (guild.roles?.everyone?.id || guild.id),
           allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
           deny: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions, PermissionFlagsBits.CreatePublicThreads]
         },

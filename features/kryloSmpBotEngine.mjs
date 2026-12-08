@@ -753,7 +753,7 @@ async function handleTicketModalSubmit(interaction, catKey) {
 
   const overwrites = [
     {
-      id: guild.roles.everyone.id,
+      id: (guild.roles?.everyone?.id || guild.id),
       type: OverwriteType.Role,
       deny: [PermissionFlagsBits.ViewChannel]
     },

@@ -906,7 +906,7 @@ export async function handleWelcomeTicketInteraction(interaction) {
 
     const permissionOverwrites = [
       {
-        id: guild.roles.everyone.id,
+        id: (guild.roles?.everyone?.id || guild.id),
         deny: [PermissionFlagsBits.ViewChannel]
       },
       {
