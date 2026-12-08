@@ -316,6 +316,8 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
       try {
         const tpl = interaction.options?.getString('template') || 'community';
         const g = interaction.guild;
+        await g.channels.fetch().catch(() => null);
+        const everyoneId = g.roles?.everyone?.id || g.id;
         const { ChannelType } = await import('discord.js');
         const specs = {
           smp: {
@@ -368,7 +370,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
                 name: chName,
                 type: ChannelType.GuildText,
                 parent: cat.id,
-                ...(isReadOnly ? { permissionOverwrites: [{ id: g.roles.everyone.id, deny: ['SendMessages'] }] } : {}),
+                ...(isReadOnly && everyoneId ? { permissionOverwrites: [{ id: everyoneId, deny: [PermissionFlagsBits.SendMessages] }] } : {}),
               });
               created.push(`#${chName}`);
             }
