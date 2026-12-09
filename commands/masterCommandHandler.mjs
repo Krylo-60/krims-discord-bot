@@ -505,25 +505,27 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         const blueprint = { serverName: g.name, roles, categories };
         const jsonStr = JSON.stringify(blueprint, null, 2);
         const encoded = Buffer.from(JSON.stringify(blueprint), 'utf8').toString('base64url');
-        const builderUrl = encoded.length <= 1600 ? `https://builder.krims-code.net/?bp=${encoded}` : 'https://builder.krims-code.net';
+        const fullBuilderUrl = `https://builder.krims-code.net/?bp=${encoded}`;
+        const buttonUrl = fullBuilderUrl.length <= 512 ? fullBuilderUrl : 'https://builder.krims-code.net';
 
-        const { AttachmentBuilder } = await import('discord.js');
         const file = new AttachmentBuilder(Buffer.from(jsonStr, 'utf8'), { name: `${g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'server'}-blueprint.json` });
         const exportEmbed = new EmbedBuilder()
           .setColor(0x00f2ff)
           .setTitle(`📦 Exported Server Blueprint — ${g.name}`)
           .setDescription(
             `Captured **${roles.length}** roles and **${categories.reduce((a, c) => a + c.channels.length, 0)}** channels across **${categories.length}** categories.\n\n` +
-            (encoded.length <= 1600
+            (fullBuilderUrl.length <= 512
               ? 'Click **Open in Server Builder** below to edit or clone this layout into any server!'
-              : 'Blueprint JSON is attached below — copy/import it at **https://builder.krims-code.net**.')
+              : encoded.length <= 1600
+                ? `🔗 **[Open Exported Blueprint in Server Builder](${fullBuilderUrl})**\n*(Or import the attached \`.json\` file at https://builder.krims-code.net)*`
+                : 'Blueprint JSON is attached below — click **📥 Import Blueprint JSON** at **https://builder.krims-code.net** to load it.')
           )
           .setFooter({ text: 'Krims Code AI™ • Server Builder Export' });
 
         const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setLabel('Open in Server Builder').setStyle(ButtonStyle.Link).setURL(builderUrl)
+          new ButtonBuilder().setLabel('Open in Server Builder').setStyle(ButtonStyle.Link).setURL(buttonUrl)
         );
-        return interaction.editReply({ embeds: [exportEmbed], components: [row], files: [file] });
+        return await interaction.editReply({ embeds: [exportEmbed], components: [row], files: [file] });
       } catch (err) {
         return interaction.editReply({ content: `❌ Export failed: ${err.message}` });
       }
