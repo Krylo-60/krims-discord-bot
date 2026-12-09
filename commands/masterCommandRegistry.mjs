@@ -1032,6 +1032,11 @@ export const masterCommandBuilders = [
           { name: '💬 General Community', value: 'community' }
         )
     )
+    .addBooleanOption(opt =>
+      opt.setName('overwrite')
+        .setDescription('Delete existing channels & categories first for a clean overwrite (keeps current channel)')
+        .setRequired(false)
+    )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()

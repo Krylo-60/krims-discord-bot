@@ -14547,7 +14547,7 @@ const server = http.createServer(async (req, res) => {
       req.on('end', async () => {
         try {
           const payload = JSON.parse(body || '{}');
-          const { guildId, roles = [], categories = [], rulesText = '', welcomeText = '' } = payload;
+          const { guildId, roles = [], categories = [], rulesText = '', welcomeText = '', overwrite = false } = payload;
           if (!guildId) {
             res.writeHead(400, { 'Content-Type': 'application/json', ...corsHeaders });
             return res.end(JSON.stringify({ error: 'guildId is required' }));
@@ -14585,6 +14585,18 @@ const server = http.createServer(async (req, res) => {
             try {
               await guild.roles.fetch().catch(() => {});
               await guild.channels.fetch().catch(() => {});
+              if (overwrite) {
+                job.currentStep = 'Clearing existing channels & categories...';
+                job.updatedAt = Date.now();
+                const allChs = Array.from(guild.channels.cache.values()).filter(Boolean);
+                for (const oldCh of allChs.filter(c => c.type !== ChannelType.GuildCategory)) {
+                  await oldCh.delete('Krims Server Builder overwrite').catch(() => {});
+                }
+                for (const oldCat of allChs.filter(c => c.type === ChannelType.GuildCategory)) {
+                  await oldCat.delete('Krims Server Builder overwrite').catch(() => {});
+                }
+                await guild.channels.fetch().catch(() => {});
+              }
               let rulesChannel = null;
               let welcomeChannel = null;
               const toAscii = (raw, fb = 'channel') =>

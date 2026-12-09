@@ -315,11 +315,24 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
       await interaction.deferReply();
       try {
         const tpl = interaction.options?.getString('template') || 'community';
+        const overwrite = interaction.options?.getBoolean?.('overwrite') === true;
         const g = interaction.guild;
         await g.roles.fetch().catch(() => null);
         await g.channels.fetch().catch(() => null);
         const everyoneId = g.roles?.everyone?.id || g.id;
         const { ChannelType } = await import('discord.js');
+        if (overwrite) {
+          const allChs = Array.from(g.channels.cache.values()).filter(c => c && c.id !== interaction.channelId);
+          for (const oldCh of allChs.filter(c => c.type !== ChannelType.GuildCategory)) {
+            await oldCh.delete('Krims /setup-server overwrite').catch(() => {});
+          }
+          for (const oldCat of allChs.filter(c => c.type === ChannelType.GuildCategory)) {
+            if (oldCat.id !== interaction.channel?.parentId) {
+              await oldCat.delete('Krims /setup-server overwrite').catch(() => {});
+            }
+          }
+          await g.channels.fetch().catch(() => null);
+        }
         const toAsciiName = (raw, fallback = 'channel') =>
           String(raw || '').normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 90) || fallback;
         const specs = {
