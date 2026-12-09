@@ -1037,7 +1037,11 @@ export const masterCommandBuilders = [
   new SlashCommandBuilder()
     .setName('export-template')
     .setDescription('📦 Export this server layout into a builder.krims-code.net blueprint!')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
+  new SlashCommandBuilder()
+    .setName('videos')
+    .setDescription('🎬 Watch the Official Krims Code AI™ Trailers (Part 1/5, Part 2/5) & Shorts!')
 ];
 
 /**

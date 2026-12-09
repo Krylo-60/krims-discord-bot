@@ -530,6 +530,28 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // 🎬 OFFICIAL VIDEOS & TRAILERS (/videos)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'videos') {
+      const vidEmbed = new EmbedBuilder()
+        .setColor(0x00f2ff)
+        .setTitle('🎬 Krims Code AI™ — Official Trailers, Videos & Shorts')
+        .setDescription(
+          'Watch the official **Krims Code AI™** showcase series, feature deep-dives, and Shorts:\n\n' +
+          '• **Part 1/5:** [128+ Commands, Server Builder & AI](https://youtu.be/dn4cdOyfJS0)\n' +
+          '• **Part 2/5:** [Krims ID, Agent API & Coming Soon](https://youtu.be/dMvNJtGFZ-c)\n' +
+          '• **Full Hub:** https://www.krims-code.net/videos'
+        )
+        .setFooter({ text: 'Created & Owned by Krylo • Krims Code AI™' });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setLabel('🌐 Open Video Hub').setStyle(ButtonStyle.Link).setURL('https://www.krims-code.net/videos'),
+        new ButtonBuilder().setLabel('▶️ Part 1/5').setStyle(ButtonStyle.Link).setURL('https://youtu.be/dn4cdOyfJS0'),
+        new ButtonBuilder().setLabel('▶️ Part 2/5').setStyle(ButtonStyle.Link).setURL('https://youtu.be/dMvNJtGFZ-c')
+      );
+      return interaction.reply({ embeds: [vidEmbed], components: [row] });
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 🔊 JOIN-TO-CREATE (JTC) VOICE ENGINE
     // ──────────────────────────────────────────────────────────
     if (commandName === 'jtc' || commandName === 'setupjtc') {
