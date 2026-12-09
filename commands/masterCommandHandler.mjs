@@ -552,6 +552,36 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // 🎨 CUSTOM RANK CARD ACCENT COLOR (/rank-color)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'rank-color') {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const rawColor = interaction.options?.getString('color') || '#22d3ee';
+        const { setUserRankColor } = await import('../features/mee6Levels.mjs');
+        const { generateRankCardBuffer } = await import('../features/rankCardGenerator.mjs');
+        const savedHex = setUserRankColor(interaction.user.id, rawColor);
+        const previewBuf = await generateRankCardBuffer({
+          user: interaction.user,
+          userStats: { xp: 1775, isOwner: interaction.user.id === '1414143825538191373' },
+          rankPos: 1,
+          accentColor: savedHex,
+        });
+        const { AttachmentBuilder } = await import('discord.js');
+        const att = new AttachmentBuilder(previewBuf, { name: 'rank-preview.png' });
+        const embed = new EmbedBuilder()
+          .setColor(parseInt(savedHex.slice(1), 16))
+          .setTitle('🎨 Rank Card Color Updated!')
+          .setDescription(`Your \`/rank\` card accent color is now **\`${savedHex}\`**.\nHere is a live preview:`)
+          .setImage('attachment://rank-preview.png')
+          .setFooter({ text: 'Krims Code AI™ • Rank Card Studio' });
+        return interaction.editReply({ embeds: [embed], files: [att] });
+      } catch (err) {
+        return interaction.editReply({ content: `❌ ${err.message}` });
+      }
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 🔊 JOIN-TO-CREATE (JTC) VOICE ENGINE
     // ──────────────────────────────────────────────────────────
     if (commandName === 'jtc' || commandName === 'setupjtc') {

@@ -1041,7 +1041,24 @@ export const masterCommandBuilders = [
 
   new SlashCommandBuilder()
     .setName('videos')
-    .setDescription('🎬 Watch the Official Krims Code AI™ Trailers (Part 1/5, Part 2/5) & Shorts!')
+    .setDescription('🎬 Watch the Official Krims Code AI™ Trailers (Part 1/5, Part 2/5) & Shorts!'),
+
+  new SlashCommandBuilder()
+    .setName('rank-color')
+    .setDescription('🎨 Customize your /rank card accent color (preset or custom #HEX)!')
+    .addStringOption(opt =>
+      opt.setName('color')
+        .setDescription('Choose a preset or type any #HEX (e.g. #22d3ee, #a855f7, #10b981)')
+        .setRequired(true)
+        .addChoices(
+          { name: '⚡ Electric Cyan (#22d3ee)', value: '#22d3ee' },
+          { name: '🟣 Mystic Purple (#a855f7)', value: '#a855f7' },
+          { name: '🟢 Emerald Green (#10b981)', value: '#10b981' },
+          { name: '🟡 Neon Gold (#f59e0b)', value: '#f59e0b' },
+          { name: '🔴 Crimson Red (#ef4444)', value: '#ef4444' },
+          { name: '🌸 Hot Pink (#ec4899)', value: '#ec4899' }
+        )
+    )
 ];
 
 /**

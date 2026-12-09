@@ -33,8 +33,37 @@ try {
       PRIMARY KEY (guild_id, user_id)
     )
   `).run();
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS rank_card_prefs (
+      user_id TEXT PRIMARY KEY,
+      accent_color TEXT NOT NULL,
+      updated_at INTEGER DEFAULT 0
+    )
+  `).run();
 } catch (e) {
   console.warn('[Guild Leveling DB Table Init Warning]:', e.message);
+}
+
+export function getUserRankColor(userId) {
+  try {
+    const row = db.prepare('SELECT accent_color FROM rank_card_prefs WHERE user_id = ?').get(String(userId));
+    if (row?.accent_color && /^#[0-9a-fA-F]{6}$/.test(row.accent_color)) return row.accent_color;
+  } catch (_) {}
+  return '#22d3ee';
+}
+
+export function setUserRankColor(userId, hexColor) {
+  const clean = String(hexColor || '').trim();
+  const normalized = clean.startsWith('#') ? clean : `#${clean}`;
+  if (!/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+    throw new Error('Please provide a valid 6-digit hex color like #22d3ee or #a855f7.');
+  }
+  db.prepare(`
+    INSERT INTO rank_card_prefs (user_id, accent_color, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET accent_color = excluded.accent_color, updated_at = excluded.updated_at
+  `).run(String(userId), normalized.toLowerCase(), Date.now());
+  return normalized.toLowerCase();
 }
 
 // 2. Load XP database from mee6_xp.json
@@ -458,7 +487,8 @@ export async function sendRankCard(context, targetUser = null) {
     const cardBuffer = await generateRankCardBuffer({
       user,
       userStats,
-      rankPos
+      rankPos,
+      accentColor: getUserRankColor(user.id)
     });
 
     const attachment = new AttachmentBuilder(cardBuffer, { name: `rank-${user.username}.png` });
