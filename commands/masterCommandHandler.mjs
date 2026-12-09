@@ -325,6 +325,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         const specs = {
           smp: {
             label: '🎮 Gaming / SMP',
+            roles: [
+              { name: '👑 Owner', color: 0xf59e0b, hoist: true },
+              { name: '🛡️ Staff', color: 0x3b82f6, hoist: true },
+              { name: '💎 VIP', color: 0x00f2ff, hoist: true },
+              { name: 'Member', color: 0x94a3b8, hoist: false },
+            ],
             categories: [
               { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
               { name: '💬 SMP COMMUNITY', channels: ['💬・general-chat', '⚔️・smp-clips', '🤖・bot-commands', '🎫・support'] },
@@ -333,6 +339,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           },
           creator: {
             label: '📺 YouTube / Creator',
+            roles: [
+              { name: '👑 Creator', color: 0xef4444, hoist: true },
+              { name: '🛡️ Mod', color: 0x3b82f6, hoist: true },
+              { name: '⭐ Member', color: 0x00f2ff, hoist: true },
+              { name: 'Subscriber', color: 0x94a3b8, hoist: false },
+            ],
             categories: [
               { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '📺・uploads', '👋・welcome'] },
               { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎨・fan-art', '🤖・bot-commands', '🎫・support'] },
@@ -341,6 +353,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           },
           dev: {
             label: '💻 Dev / Coding',
+            roles: [
+              { name: '👑 Lead Dev', color: 0x00f2ff, hoist: true },
+              { name: '🛡️ Maintainer', color: 0x3b82f6, hoist: true },
+              { name: '💻 Contributor', color: 0x10b981, hoist: true },
+              { name: 'Developer', color: 0x94a3b8, hoist: false },
+            ],
             categories: [
               { name: '📌 INFO', channels: ['📜・rules', '📢・updates', '👋・welcome'] },
               { name: '💬 DEVELOPERS', channels: ['💬・dev-chat', '🧑‍💻・code-help', '🤖・bot-commands', '🐛・bug-reports'] },
@@ -349,6 +367,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           },
           community: {
             label: '💬 Community Hub',
+            roles: [
+              { name: '👑 Owner', color: 0xf59e0b, hoist: true },
+              { name: '🛡️ Staff', color: 0x3b82f6, hoist: true },
+              { name: '💎 VIP', color: 0x00f2ff, hoist: true },
+              { name: 'Member', color: 0x94a3b8, hoist: false },
+            ],
             categories: [
               { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
               { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎉・giveaways', '🤖・bot-commands', '🎫・support'] },
@@ -358,10 +382,27 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         };
         const chosen = specs[tpl] || specs.community;
         const created = [];
+        const skipped = [];
         const setupErrors = [];
         let rulesCh = null;
+        let rulesChCreated = false;
+
+        for (const rSpec of (chosen.roles || [])) {
+          const existingRole = g.roles.cache.find((r) => r && r.name.toLowerCase() === rSpec.name.toLowerCase());
+          if (existingRole) {
+            skipped.push(`@${existingRole.name}`);
+            continue;
+          }
+          try {
+            const newRole = await g.roles.create({ name: rSpec.name, color: rSpec.color, hoist: !!rSpec.hoist });
+            if (newRole) created.push(`🏷️ @${newRole.name}`);
+          } catch (rErr) {
+            setupErrors.push(`Role ${rSpec.name}: ${rErr.message}`);
+          }
+        }
+
         for (const catSpec of chosen.categories) {
-          let cat = g.channels.cache.find((c) => c && c.type === ChannelType.GuildCategory && c.name.toLowerCase() === catSpec.name.toLowerCase());
+          let cat = g.channels.cache.find((c) => c && c.type === ChannelType.GuildCategory && (c.name.toLowerCase() === catSpec.name.toLowerCase() || c.name.toLowerCase() === toAsciiName(catSpec.name, 'category')));
           if (!cat) {
             try {
               cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory });
@@ -373,10 +414,13 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               }
             }
             if (cat) created.push(`📁 ${cat.name}`);
+          } else {
+            skipped.push(`📁 ${cat.name}`);
           }
           const parentId = cat?.id || undefined;
           for (const chName of (catSpec.channels || [])) {
-            let ch = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && c.name === chName);
+            const asciiCh = toAsciiName(chName, 'channel');
+            let ch = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && (c.name === chName || c.name === asciiCh));
             if (!ch) {
               const isReadOnly = /rules|announcements|updates|uploads/.test(chName);
               const overwrites = isReadOnly && everyoneId ? [{ id: everyoneId, deny: [PermissionFlagsBits.SendMessages] }] : undefined;
@@ -390,37 +434,44 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               } catch (chErr) {
                 try {
                   ch = await g.channels.create({
-                    name: toAsciiName(chName, 'channel'),
+                    name: asciiCh,
                     type: ChannelType.GuildText,
                     ...(parentId ? { parent: parentId } : {}),
-                    ...(overwrites ? { permissionOverwrites: overwrites } : {}),
                   });
                 } catch (chErr2) {
                   setupErrors.push(`#${chName}: ${chErr2.message}`);
                 }
               }
-              if (ch) created.push(`#${ch.name}`);
+              if (ch) {
+                created.push(`#${ch.name}`);
+                if (chName.includes('rules')) rulesChCreated = true;
+              }
+            } else {
+              skipped.push(`#${ch.name}`);
             }
             if (ch && chName.includes('rules')) rulesCh = ch;
           }
           for (const vName of (catSpec.voice || [])) {
-            const exists = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && c.name === vName);
+            const asciiV = toAsciiName(vName, 'voice');
+            const exists = g.channels.cache.find((c) => c && (parentId ? c.parentId === parentId : true) && (c.name === vName || c.name === asciiV));
             if (!exists) {
               let vch = null;
               try {
                 vch = await g.channels.create({ name: vName, type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
               } catch (vErr) {
                 try {
-                  vch = await g.channels.create({ name: toAsciiName(vName, 'voice'), type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
+                  vch = await g.channels.create({ name: asciiV, type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
                 } catch (vErr2) {
                   setupErrors.push(`🔊 ${vName}: ${vErr2.message}`);
                 }
               }
               if (vch) created.push(`🔊 ${vch.name}`);
+            } else {
+              skipped.push(`🔊 ${exists.name}`);
             }
           }
         }
-        if (rulesCh) {
+        if (rulesCh && rulesChCreated) {
           const rulesEmbed = new EmbedBuilder()
             .setColor(0x00f2ff)
             .setTitle(`📜 ${g.name} — Server Rules`)
@@ -443,8 +494,9 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           .setTitle(setupErrors.length && created.length === 0 ? `⚠️ Server Setup Blocked (${chosen.label})` : `⚡ 1-Click Server Setup Complete! (${chosen.label})`)
           .setDescription(
             (created.length > 0
-              ? `Created **${created.length}** items:\n${created.slice(0, 20).map((x) => `• ${x}`).join('\n')}`
-              : (setupErrors.length === 0 ? 'All template categories & channels already existed — nothing duplicated!' : 'No items could be created.')) +
+              ? `Created **${created.length}** items:\n${created.slice(0, 20).map((x) => `• ${x}`).join('\n')}` +
+                (skipped.length > 0 ? `\n\n*(${skipped.length} template items already existed in this server and were kept.)*` : '')
+              : (setupErrors.length === 0 ? `All **${skipped.length}** template roles, categories & channels already existed — nothing duplicated!` : 'No items could be created.')) +
             (setupErrors.length ? `\n\n⚠️ **Errors:**\n${setupErrors.slice(0, 5).map((e) => `• ${e}`).join('\n')}` : '')
           )
           .setFooter({ text: '100% Free • Krims Code AI™' });
