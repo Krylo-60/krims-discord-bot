@@ -342,12 +342,16 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               { name: '👑 Owner', color: 0xf59e0b, hoist: true },
               { name: '🛡️ Staff', color: 0x3b82f6, hoist: true },
               { name: '💎 VIP', color: 0x00f2ff, hoist: true },
+              { name: '⚔️ PvP', color: 0xef4444, hoist: false },
+              { name: '☕ Java', color: 0x10b981, hoist: false },
+              { name: '📱 Bedrock', color: 0xa855f7, hoist: false },
               { name: 'Member', color: 0x94a3b8, hoist: false },
             ],
             categories: [
-              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
-              { name: '💬 SMP COMMUNITY', channels: ['💬・general-chat', '⚔️・smp-clips', '🤖・bot-commands', '🎫・support'] },
-              { name: '🔊 VOICE', voice: ['🔊・Squad Voice', '🎮・Gaming Lounge'] },
+              { name: '📌 START HERE', channels: ['👋・welcome', '📜・rules', '📢・announcements', '🌐・server-ip'] },
+              { name: '💬 SMP COMMUNITY', channels: ['💬・general-chat', '⚔️・smp-clips', '🤝・clans-and-teams', '🤖・bot-commands'] },
+              { name: '🎫 SUPPORT & ARCADE', channels: ['🎫・open-ticket', '🔢・counting', '⭐・starboard', '🎮・mini-games'] },
+              { name: '🔊 VOICE', voice: ['🔊・Squad Voice 1', '🔊・Squad Voice 2', '🎮・Gaming Lounge'] },
             ],
           },
           creator: {
@@ -355,13 +359,16 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
             roles: [
               { name: '👑 Creator', color: 0xef4444, hoist: true },
               { name: '🛡️ Mod', color: 0x3b82f6, hoist: true },
-              { name: '⭐ Member', color: 0x00f2ff, hoist: true },
+              { name: '💎 Channel Member', color: 0x00f2ff, hoist: true },
+              { name: '🎨 Artist', color: 0xec4899, hoist: false },
+              { name: '🔔 Upload Ping', color: 0xf59e0b, hoist: false },
               { name: 'Subscriber', color: 0x94a3b8, hoist: false },
             ],
             categories: [
-              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '📺・uploads', '👋・welcome'] },
-              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎨・fan-art', '🤖・bot-commands', '🎫・support'] },
-              { name: '🔊 VOICE', voice: ['🎙️・Stage / Stream', '🔊・Chill Lounge'] },
+              { name: '📌 START HERE', channels: ['👋・welcome', '📜・rules', '📢・announcements', '📺・uploads'] },
+              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎨・fan-art', '💡・video-ideas', '🤖・bot-commands'] },
+              { name: '🎫 SUPPORT & FUN', channels: ['🎫・support', '🎉・giveaways', '⭐・starboard'] },
+              { name: '🔊 VOICE', voice: ['🎙️・Stage / Stream', '🔊・Chill Lounge', '🎵・Music Room'] },
             ],
           },
           dev: {
@@ -370,12 +377,15 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               { name: '👑 Lead Dev', color: 0x00f2ff, hoist: true },
               { name: '🛡️ Maintainer', color: 0x3b82f6, hoist: true },
               { name: '💻 Contributor', color: 0x10b981, hoist: true },
+              { name: '🐍 Python', color: 0xfacc15, hoist: false },
+              { name: '⚡ JS / TS', color: 0xf97316, hoist: false },
               { name: 'Developer', color: 0x94a3b8, hoist: false },
             ],
             categories: [
-              { name: '📌 INFO', channels: ['📜・rules', '📢・updates', '👋・welcome'] },
-              { name: '💬 DEVELOPERS', channels: ['💬・dev-chat', '🧑‍💻・code-help', '🤖・bot-commands', '🐛・bug-reports'] },
-              { name: '🔊 VOICE', voice: ['💻・Pair Programming', '🔊・Dev Lounge'] },
+              { name: '📌 START HERE', channels: ['👋・welcome', '📜・rules', '📢・updates', '📚・resources'] },
+              { name: '💬 DEVELOPERS', channels: ['💬・dev-chat', '🧑‍💻・code-help', '🚀・project-showcase', '🤖・bot-commands'] },
+              { name: '🐛 QA & SUPPORT', channels: ['🐛・bug-reports', '🎫・support', '💡・suggestions'] },
+              { name: '🔊 VOICE', voice: ['💻・Pair Programming', '🔊・Dev Lounge', '🎙️・Standup'] },
             ],
           },
           community: {
@@ -384,12 +394,15 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               { name: '👑 Owner', color: 0xf59e0b, hoist: true },
               { name: '🛡️ Staff', color: 0x3b82f6, hoist: true },
               { name: '💎 VIP', color: 0x00f2ff, hoist: true },
+              { name: '🎉 Event Winner', color: 0xec4899, hoist: false },
+              { name: '💬 Active', color: 0x10b981, hoist: false },
               { name: 'Member', color: 0x94a3b8, hoist: false },
             ],
             categories: [
-              { name: '📌 INFO', channels: ['📜・rules', '📢・announcements', '👋・welcome'] },
-              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '🎉・giveaways', '🤖・bot-commands', '🎫・support'] },
-              { name: '🔊 VOICE', voice: ['🔊・Main Lounge', '🎵・Music & Chill'] },
+              { name: '📌 START HERE', channels: ['👋・welcome', '📜・rules', '📢・announcements', '🎭・self-roles'] },
+              { name: '💬 COMMUNITY', channels: ['💬・general-chat', '📸・media-and-clips', '🎉・giveaways', '🤖・bot-commands'] },
+              { name: '🎮 ARCADE & SUPPORT', channels: ['🎫・support', '🔢・counting', '⭐・starboard', '🎮・mini-games'] },
+              { name: '🔊 VOICE', voice: ['🔊・Main Lounge', '🎵・Music & Chill', '🎮・Party VC'] },
             ],
           },
         };
@@ -407,7 +420,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
             continue;
           }
           try {
-            const newRole = await g.roles.create({ name: rSpec.name, color: rSpec.color, hoist: !!rSpec.hoist });
+            const newRole = await g.roles.create({ name: rSpec.name, color: rSpec.color, hoist: !!rSpec.hoist, reason: 'Krims /setup-server' });
             if (newRole) created.push(`🏷️ @${newRole.name}`);
           } catch (rErr) {
             setupErrors.push(`Role ${rSpec.name}: ${rErr.message}`);
@@ -418,10 +431,10 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           let cat = g.channels.cache.find((c) => c && c.type === ChannelType.GuildCategory && (c.name.toLowerCase() === catSpec.name.toLowerCase() || c.name.toLowerCase() === toAsciiName(catSpec.name, 'category')));
           if (!cat) {
             try {
-              cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory });
+              cat = await g.channels.create({ name: catSpec.name, type: ChannelType.GuildCategory, reason: 'Krims /setup-server' });
             } catch (catErr) {
               try {
-                cat = await g.channels.create({ name: toAsciiName(catSpec.name, 'category'), type: ChannelType.GuildCategory });
+                cat = await g.channels.create({ name: toAsciiName(catSpec.name, 'category'), type: ChannelType.GuildCategory, reason: 'Krims /setup-server' });
               } catch (catErr2) {
                 setupErrors.push(`Category ${catSpec.name}: ${catErr2.message}`);
               }
@@ -441,6 +454,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
                 ch = await g.channels.create({
                   name: chName,
                   type: ChannelType.GuildText,
+                  reason: 'Krims /setup-server',
                   ...(parentId ? { parent: parentId } : {}),
                   ...(overwrites ? { permissionOverwrites: overwrites } : {}),
                 });
@@ -449,6 +463,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
                   ch = await g.channels.create({
                     name: asciiCh,
                     type: ChannelType.GuildText,
+                    reason: 'Krims /setup-server',
                     ...(parentId ? { parent: parentId } : {}),
                   });
                 } catch (chErr2) {
@@ -470,10 +485,10 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
             if (!exists) {
               let vch = null;
               try {
-                vch = await g.channels.create({ name: vName, type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
+                vch = await g.channels.create({ name: vName, type: ChannelType.GuildVoice, reason: 'Krims /setup-server', ...(parentId ? { parent: parentId } : {}) });
               } catch (vErr) {
                 try {
-                  vch = await g.channels.create({ name: asciiV, type: ChannelType.GuildVoice, ...(parentId ? { parent: parentId } : {}) });
+                  vch = await g.channels.create({ name: asciiV, type: ChannelType.GuildVoice, reason: 'Krims /setup-server', ...(parentId ? { parent: parentId } : {}) });
                 } catch (vErr2) {
                   setupErrors.push(`🔊 ${vName}: ${vErr2.message}`);
                 }

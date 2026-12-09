@@ -686,8 +686,10 @@ GuildChannelManager.prototype.create = async function(options) {
                   options.name.includes('Join to Create') || 
                   options.name.includes('VOICE')
                 ));
+  const isServerBuilder = stack.includes('handleMasterSlashCommand') ||
+                          (options?.reason && (options.reason.includes('Krims Server Builder') || options.reason.includes('Krims /setup-server')));
 
-  if (!isTicket && !isDuel && !isJtc && !isLinkChannel) {
+  if (!isTicket && !isDuel && !isJtc && !isLinkChannel && !isServerBuilder) {
     console.warn(`[🛡️ SAFETY SHIELD BLOCKED] Intercepted unauthorized channel creation on guild "${this.guild?.name}" (${this.guild?.id}):`, options?.name);
     return null;
   }
@@ -698,7 +700,11 @@ GuildChannelManager.prototype.create = async function(options) {
 const originalRoleCreate = RoleManager.prototype.create;
 RoleManager.prototype.create = async function(options) {
   const stack = new Error().stack || '';
-  const isAuthorizedRole = stack.includes('handleCustomCommand') || stack.includes('ReactionRole') || stack.includes('interaction');
+  const isAuthorizedRole = stack.includes('handleCustomCommand') ||
+                           stack.includes('ReactionRole') ||
+                           stack.includes('interaction') ||
+                           stack.includes('handleMasterSlashCommand') ||
+                           (options?.reason && (options.reason.includes('Krims Server Builder') || options.reason.includes('Krims /setup-server')));
 
   if (!isAuthorizedRole) {
     console.warn(`[🛡️ SAFETY SHIELD BLOCKED] Intercepted unauthorized role creation on guild "${this.guild?.name}" (${this.guild?.id}):`, options?.name);
