@@ -468,6 +468,14 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
       `- CRITICAL: The real member talking to you right now is "${userName || 'Member'}". Never mix them up with other speakers in memory.\n`
     : '';
 
+  const wantsCss = /\b(css|html|ui|ux|design|style|styling|layout|button|card|tailwind|frontend|navbar|modal)\b/i.test(prompt);
+  const targetGuild = guildId ? client.guilds.cache.get(guildId) : null;
+  const cachedHumans = targetGuild ? targetGuild.members.cache.filter(m => !m.user?.bot).size : 0;
+  const isSoloServer = Boolean(targetGuild && (targetGuild.memberCount <= 2 || cachedHumans === 1));
+  const compactRule = isSoloServer
+    ? '\nSOLO SERVER COMPACT MODE: Only 1 human is in this server. Keep your reply ultra-short (around 50 characters, 1 short sentence max) to save tokens and avoid rate limits.'
+    : '';
+
   defaultSys += memoryContext;
   defaultSys += weatherContext;
   defaultSys += creatorRecognition;
@@ -477,10 +485,11 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
   }
   defaultSys += formattingRule;
   defaultSys += sovereignIdentityRule;
-  defaultSys += cssDesignRule;
+  if (wantsCss) defaultSys += cssDesignRule;
+  defaultSys += compactRule;
 
   const sysInstr = systemInstruction 
-    ? (systemInstruction + memoryContext + weatherContext + creatorRecognition + userContext + (extraContext ? `\n${extraContext}` : '') + formattingRule + sovereignIdentityRule + cssDesignRule) 
+    ? (systemInstruction + memoryContext + weatherContext + creatorRecognition + userContext + (extraContext ? `\n${extraContext}` : '') + formattingRule + sovereignIdentityRule + (wantsCss ? cssDesignRule : '') + compactRule) 
     : defaultSys;
   
   // 1. Try Groq LPU (Ultra-fast ~50ms response) with Memory Dialogue
@@ -512,7 +521,7 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
           body: JSON.stringify({
             model: m,
             messages: groqMessages,
-            max_tokens: 4096,
+            max_tokens: isSoloServer ? 60 : 2048,
             temperature: 0.7
           })
         });
@@ -552,7 +561,7 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
         const resp = await geminiClient.models.generateContent({
           model: modelName,
           contents: geminiContents,
-          config: { systemInstruction: sysInstr }
+          config: { systemInstruction: sysInstr, maxOutputTokens: isSoloServer ? 60 : 2048 }
         });
         const t = resp?.text || resp?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (t && t.trim().length > 0) return sanitizeDiscordFormatting(t.trim());
@@ -561,7 +570,7 @@ export async function geminiDirectAsk(prompt, systemInstruction = '', guildName 
           const resp2 = await geminiClient.models.generateContent({
             model: modelName,
             contents: prompt,
-            config: { systemInstruction: sysInstr }
+            config: { systemInstruction: sysInstr, maxOutputTokens: isSoloServer ? 60 : 2048 }
           });
           const t2 = resp2?.text || resp2?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (t2 && t2.trim().length > 0) return sanitizeDiscordFormatting(t2.trim());

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { EmbedBuilder } from 'discord.js';
+import { EmbedBuilder, AttachmentBuilder } from 'discord.js';
 
 const TRANSCRIPT_API_URL = 'https://www.krims-code.net/api/transcripts';
 
@@ -66,54 +66,65 @@ export async function generateAndSendTranscript({ channel, guild, closedByUser =
 
     const id = crypto.randomBytes(32).toString('base64url');
     const secret = (process.env.TRANSCRIPT_API_SECRET || process.env.DISCORD_TOKEN || '').trim();
-    if (!secret) {
-      console.warn('[TicketTranscript] Missing DISCORD_TOKEN / TRANSCRIPT_API_SECRET; skipping upload.');
-      return null;
+    let transcriptUrl = null;
+    if (secret) {
+      try {
+        const res = await fetch(TRANSCRIPT_API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${secret}`,
+          },
+          body: JSON.stringify({
+            id,
+            guildId: guild.id,
+            guildName: guild.name,
+            channelName: channel.name || 'ticket',
+            openerId,
+            openerTag,
+            closedByTag: closedByUser?.tag || closedByUser?.username || null,
+            messages: serialized,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          transcriptUrl = data.url || `https://www.krims-code.net/transcript/${id}`;
+        } else {
+          const errText = await res.text().catch(() => '');
+          console.warn(`[TicketTranscript] Upload failed (${res.status}): ${errText.slice(0, 150)} — falling back to .txt attachment`);
+        }
+      } catch (upErr) {
+        console.warn('[TicketTranscript] Upload error:', upErr.message);
+      }
     }
 
-    const res = await fetch(TRANSCRIPT_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${secret}`,
-      },
-      body: JSON.stringify({
-        id,
-        guildId: guild.id,
-        guildName: guild.name,
-        channelName: channel.name || 'ticket',
-        openerId,
-        openerTag,
-        closedByTag: closedByUser?.tag || closedByUser?.username || null,
-        messages: serialized,
-      }),
+    const txtLines = serialized.map((m) => {
+      const ts = new Date(m.timestamp).toISOString();
+      const body = [m.content, ...(m.embeds || []).map((e) => `[Embed: ${e.title}] ${e.description}`.trim())].filter(Boolean).join(' ');
+      return `[${ts}] ${m.author}: ${body || '(attachment)'}`;
+    });
+    const txtContent = `Krims Ticket Transcript — #${channel.name || 'ticket'} (${guild.name})\nMessages: ${serialized.length}\n${'='.repeat(60)}\n${txtLines.join('\n') || '(No messages)'}\n`;
+    const txtFile = new AttachmentBuilder(Buffer.from(txtContent, 'utf8'), {
+      name: `${(channel.name || 'ticket').replace(/[^a-z0-9-_]+/gi, '-')}-transcript.txt`,
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.warn(`[TicketTranscript] Upload failed (${res.status}): ${errText.slice(0, 150)}`);
-      return null;
-    }
-
-    const data = await res.json().catch(() => ({}));
-    const transcriptUrl = data.url || `https://www.krims-code.net/transcript/${id}`;
-
-    // DM the ticket opener
-    if (openerId) {
+    const dmRecipientId = openerId || closedByUser?.id || null;
+    if (dmRecipientId) {
       try {
-        const user = await channel.client.users.fetch(openerId).catch(() => null);
+        const user = await channel.client.users.fetch(dmRecipientId).catch(() => null);
         if (user) {
           const dmEmbed = new EmbedBuilder()
             .setColor(0x00F2FF)
-            .setTitle('Your ticket was closed')
+            .setTitle('🎫 Your ticket was closed')
             .setDescription(
-              `Your ticket (**#${channel.name}**) in **${guild.name}** was closed. You can read the whole conversation here for the next **14 days**:\n` +
-              `${transcriptUrl}\n\n` +
-              `🔒 *This link is private — only share it with people you want to see your ticket.*`
+              `Your ticket (**#${channel.name}**) in **${guild.name}** was closed (${serialized.length} messages).\n\n` +
+              (transcriptUrl
+                ? `🔗 **14-Day Transcript:** ${transcriptUrl}\n\n🔒 *This link is private — only share it with people you want to see your ticket.*`
+                : `📎 **Full transcript is attached as a \`.txt\` file below!**`)
             )
             .setFooter({ text: `${guild.name} • Krims Code AI Transcripts` })
             .setTimestamp();
-          await user.send({ embeds: [dmEmbed] }).catch(() => {});
+          await user.send({ embeds: [dmEmbed], ...(transcriptUrl ? {} : { files: [txtFile] }) }).catch(() => {});
         }
       } catch {}
     }
@@ -133,14 +144,14 @@ export async function generateAndSendTranscript({ channel, guild, closedByUser =
             `**Opened By:** ${openerId ? `<@${openerId}>` : (openerTag || 'Unknown')}\n` +
             `**Closed By:** ${closedByUser ? `<@${closedByUser.id}>` : 'Staff'}\n` +
             `**Messages:** ${serialized.length}\n` +
-            `**14-Day Transcript:** [Open Private Transcript](${transcriptUrl})`
+            (transcriptUrl ? `**14-Day Transcript:** [Open Private Transcript](${transcriptUrl})` : '**Transcript:** Attached below')
           )
           .setTimestamp();
-        await logCh.send({ embeds: [logEmbed] }).catch(() => {});
+        await logCh.send({ embeds: [logEmbed], ...(transcriptUrl ? {} : { files: [txtFile] }) }).catch(() => {});
       }
     } catch {}
 
-    return transcriptUrl;
+    return transcriptUrl || 'attached-txt';
   } catch (err) {
     console.warn('[TicketTranscript] Error generating transcript:', err.message);
     return null;
