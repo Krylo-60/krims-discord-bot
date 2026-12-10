@@ -2568,6 +2568,51 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     if (commandName === 'redeem') {
+      const giftCodeRaw = interaction.options.getString('code');
+      if (giftCodeRaw) {
+        const code = giftCodeRaw.trim().toUpperCase();
+        const GIFT_CODES = {
+          KRIMSMAS26: { amount: 250, title: '🎄 12 Days of Krimsmas Kickoff Gift!' },
+          KRIMSMASDAY1: { amount: 150, title: '🎁 Krimsmas Day 1 Gift!' },
+          KRIMSMASDAY2: { amount: 150, title: '🎁 Krimsmas Day 2 Gift!' },
+          KRIMSMASDAY3: { amount: 150, title: '🎁 Krimsmas Day 3 Gift!' },
+          KRIMSMASDAY4: { amount: 200, title: '🎁 Krimsmas Day 4 Gift!' },
+          KRIMSMASDAY5: { amount: 200, title: '🎁 Krimsmas Day 5 Gift!' },
+          KRIMSMASDAY6: { amount: 200, title: '🎁 Krimsmas Day 6 Gift!' },
+          KRIMSMASDAY7: { amount: 250, title: '🎁 Krimsmas Day 7 Gift!' },
+          KRIMSMASDAY8: { amount: 250, title: '🎁 Krimsmas Day 8 Gift!' },
+          KRIMSMASDAY9: { amount: 300, title: '🎁 Krimsmas Day 9 Gift!' },
+          KRIMSMASDAY10: { amount: 300, title: '🎁 Krimsmas Day 10 Gift!' },
+          KRIMSMASDAY11: { amount: 350, title: '🎁 Krimsmas Day 11 Gift!' },
+          KRIMSMASDAY12: { amount: 1000, title: '🎄 Krimsmas Day 12 Grand Finale Gift!' },
+        };
+        const gift = GIFT_CODES[code];
+        if (!gift) {
+          return await interaction.reply({ content: `❌ Invalid or expired gift code: \`${code}\`.`, ephemeral: true });
+        }
+        const { db, addCoins, getBalance } = await import('../databaseEngine.mjs');
+        db.exec(`CREATE TABLE IF NOT EXISTS redeemed_gift_codes (code TEXT NOT NULL, user_id TEXT NOT NULL, claimed_at INTEGER, PRIMARY KEY (code, user_id))`);
+        const already = db.prepare('SELECT 1 FROM redeemed_gift_codes WHERE code = ? AND user_id = ?').get(code, interaction.user.id);
+        if (already) {
+          return await interaction.reply({ content: `⚠️ You already claimed \`${code}\`!`, ephemeral: true });
+        }
+        db.prepare('INSERT INTO redeemed_gift_codes (code, user_id, claimed_at) VALUES (?, ?, ?)').run(code, interaction.user.id, Date.now());
+        await addCoins(interaction.user.id, gift.amount);
+        const bal = getBalance(interaction.user.id)?.krylocoins ?? gift.amount;
+        const giftEmbed = new EmbedBuilder()
+          .setColor(0x10B981)
+          .setTitle(gift.title)
+          .setDescription(
+            `✅ Redeemed code **\`${code}\`**!\n\n` +
+            `• **Reward:** **+${gift.amount.toLocaleString()} Krims Rewards**\n` +
+            `• **New Balance:** **${Number(bal).toLocaleString()} KR**\n\n` +
+            `Join the daily challenges in **12 Days of Krimsmas** to grow the Day 12 grand code!`
+          )
+          .setFooter({ text: '12 Days of Krimsmas • Krims Rewards' })
+          .setTimestamp();
+        return await interaction.reply({ embeds: [giftEmbed], ephemeral: true });
+      }
+
       const perkId = interaction.options.getString('perk');
       const status = getEcosystemReleaseStatus();
       const userEco = getBalance(interaction.user.id);

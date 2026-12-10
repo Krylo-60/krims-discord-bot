@@ -1005,14 +1005,15 @@ export const masterCommandBuilders = [
 
   new SlashCommandBuilder()
     .setName('redeem')
-    .setDescription('🛍️ Access the Krims Rewards v6.0 Redemption Marketplace for exclusive perks!')
+    .setDescription('🛍️ Redeem Krims Rewards perks or gift codes (e.g. KRIMSMAS26)!')
     .addStringOption(opt => opt.setName('perk').setDescription('Perk to redeem').setRequired(false)
       .addChoices(
         { name: '👑 Founder Pioneer Profile Badge (5,000 KR)', value: 'founder_badge' },
         { name: '⚡ Priority 0ms Bot Neural Compute (15,000 KR)', value: 'vip_queue' },
         { name: '🎨 Custom Discord Name Color (25,000 KR)', value: 'color_custom' },
         { name: '⛏️ KryloSMP In-Game Particle Aura & Whitelist (50,000 KR)', value: 'ksmp_cosmetic' }
-      )),
+      ))
+    .addStringOption(opt => opt.setName('code').setDescription('Event or promo gift code (e.g. KRIMSMAS26)').setRequired(false)),
 
   new SlashCommandBuilder()
     .setName('emojis')
