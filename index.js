@@ -12706,8 +12706,9 @@ client.on('guildMemberAdd', async (member) => {
         console.log(`[Support Welcome] Auto-assigned 👥 Community Member to ${member.user.username}`);
       }
       const welcomeCh =
-        member.guild.channels.cache.get('1561175624582828112') ||
-        (await member.guild.channels.fetch('1561175624582828112').catch(() => null)) ||
+        member.guild.channels.cache.get('1580713279242772533') ||
+        (await member.guild.channels.fetch('1580713279242772533').catch(() => null)) ||
+        member.guild.channels.cache.find(c => c.name.normalize('NFKD').toLowerCase().includes('hello')) ||
         member.guild.channels.cache.find(c => c.name.normalize('NFKD').toLowerCase().includes('welcome'));
       if (welcomeCh) {
         const avatarUrl = member.user.displayAvatarURL({ extension: 'png', size: 256 });
