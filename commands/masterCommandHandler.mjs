@@ -1292,7 +1292,22 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         recordDMTurn(interaction.user.id, userName, prompt, answer);
       }
 
-      return await interaction.editReply({ content: answer });
+      const chunks = [];
+      let remaining = String(answer || '');
+      while (remaining.length > 1950) {
+        let cut = remaining.lastIndexOf('\n', 1950);
+        if (cut < 1200) cut = remaining.lastIndexOf(' ', 1950);
+        if (cut < 1200) cut = 1950;
+        chunks.push(remaining.slice(0, cut).trimEnd());
+        remaining = remaining.slice(cut).trimStart();
+      }
+      if (remaining.length > 0) chunks.push(remaining);
+
+      await interaction.editReply({ content: chunks[0] || '🤖 Done!' });
+      for (let i = 1; i < chunks.length; i++) {
+        await interaction.followUp({ content: chunks[i] }).catch(() => {});
+      }
+      return;
     }
 
     if (commandName === 'diagnose') {
