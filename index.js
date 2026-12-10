@@ -102,6 +102,16 @@ import {
   sendExecutiveFeatureReminder
 } from './features/featureExpander.mjs';
 import {
+  initAutomationEngine,
+  listGuildAutomations,
+  getGuildAutomationById,
+  upsertGuildAutomation,
+  toggleGuildAutomation,
+  deleteGuildAutomation,
+  evaluateAutomations,
+  testAutomationRule
+} from './features/automationEngine.mjs';
+import {
   dispatchWeeklyBetaDrop,
   promoteBetaFeatureToMain,
   handleBetaInteraction,
@@ -1374,6 +1384,7 @@ function startDynamicStatsUpdater() {
 
 client.once('ready', async () => {
   console.log(`[+] Krims Code AI online as ${client.user.tag}`);
+  initAutomationEngine({ geminiDirectAsk }).catch(() => {});
   // Immediately spawn dedicated fleet instances (Alpha, Beta, Premium)
   try {
     initAlphaBetaBotInstances();
@@ -9357,6 +9368,13 @@ client.on('messageCreate', async (message) => {
     } catch (xpErr) {
       console.warn('[MessageXP Engine Error]:', xpErr.message);
     }
+    evaluateAutomations('message_keyword', {
+      guild: message.guild,
+      channel: message.channel,
+      member: message.member,
+      user: message.author,
+      message,
+    }).catch(() => {});
   }
 
   // Handle #🤖┃ai-console-chat natural language server admin messages
@@ -12637,6 +12655,11 @@ client.on('guildMemberAdd', async (member) => {
   if (!member.guild || member.user?.bot) return;
   handleAntiRaidMemberJoin(member).catch(() => {});
   handleMaintenanceAutoRole(member).catch(() => {});
+  evaluateAutomations('member_join', {
+    guild: member.guild,
+    member,
+    user: member.user,
+  }).catch(() => {});
 
   // ✨ The Light Bearers (TLB) Clan Operative Arrival Terminal System
   if (member.guild.id === HALF_LIFES_GUILD_ID || member.guild.name.toLowerCase().includes('light') || member.guild.name.toLowerCase().includes('bearer') || member.guild.name.toLowerCase().includes('half')) {
@@ -13097,6 +13120,35 @@ client.on('messageReactionRemove', async (reaction, user) => {
 // ═══════════════════════════════════════════════════════════
 // 🚀 SERVER BOOST CELEBRATION
 // ═══════════════════════════════════════════════════════════
+// ⚡ Krims Automation Studio: Role Added & Server Boost Triggers (All Guilds)
+client.on('guildMemberUpdate', async (oldMember, newMember) => {
+  if (!newMember.guild || newMember.user?.bot) return;
+  const wasBoosting = oldMember.premiumSince !== null;
+  const isBoosting = newMember.premiumSince !== null;
+  if (!wasBoosting && isBoosting) {
+    evaluateAutomations('server_boost', {
+      guild: newMember.guild,
+      member: newMember,
+      user: newMember.user,
+    }).catch(() => {});
+  }
+  const oldRoles = oldMember.roles?.cache;
+  const newRoles = newMember.roles?.cache;
+  if (oldRoles && newRoles) {
+    for (const [rId, role] of newRoles) {
+      if (!oldRoles.has(rId)) {
+        evaluateAutomations('role_added', {
+          guild: newMember.guild,
+          member: newMember,
+          user: newMember.user,
+          roleId: rId,
+          roleName: role.name,
+        }).catch(() => {});
+      }
+    }
+  }
+});
+
 // 🚀 AUTOMATED SERVER BOOSTER REWARDS ENGINE
 // ═══════════════════════════════════════════════════════════
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
@@ -14515,6 +14567,92 @@ const server = http.createServer(async (req, res) => {
         }
       });
       return;
+    }
+  }
+
+  if (url.pathname.startsWith('/api/guild/automations')) {
+    const reqOrigin = String(req.headers.origin || '');
+    const allowedOrigin = /^https:\/\/(custom-bot\.|dash\.|builder\.|www\.)?krims-code\.net$|^http:\/\/localhost:\d+$/.test(reqOrigin)
+      ? reqOrigin
+      : 'https://custom-bot.krims-code.net';
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': allowedOrigin,
+      'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin',
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders);
+      return res.end();
+    }
+    const readJsonBody = () => new Promise((resolve, reject) => {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk; });
+      req.on('end', () => {
+        try { resolve(JSON.parse(body || '{}')); } catch (e) { reject(e); }
+      });
+    });
+
+    try {
+      if (url.pathname === '/api/guild/automations' && req.method === 'GET') {
+        const guildId = url.searchParams.get('guildId') || '';
+        if (!guildId) {
+          res.writeHead(400, { 'Content-Type': 'application/json', ...corsHeaders });
+          return res.end(JSON.stringify({ error: 'guildId is required' }));
+        }
+        const workflows = listGuildAutomations(guildId);
+        const guild = client.guilds.cache.get(guildId) || null;
+        const channels = guild ? Array.from(guild.channels.cache.values()).filter(c => c && c.isTextBased?.()).map(c => ({ id: c.id, name: c.name })).slice(0, 60) : [];
+        const roles = guild ? Array.from(guild.roles.cache.values()).filter(r => r && r.id !== guild.id && !r.managed).map(r => ({ id: r.id, name: r.name })).slice(0, 50) : [];
+        res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
+        return res.end(JSON.stringify({ ok: true, guildName: guild?.name || null, workflows, channels, roles }));
+      }
+
+      if (url.pathname === '/api/guild/automations' && req.method === 'POST') {
+        const payload = await readJsonBody();
+        const guild = await client.guilds.fetch(payload.guildId).catch(() => null);
+        if (!guild) {
+          res.writeHead(404, { 'Content-Type': 'application/json', ...corsHeaders });
+          return res.end(JSON.stringify({ error: 'Bot is not in that server yet. Invite Krims Code AI first!' }));
+        }
+        const workflow = await upsertGuildAutomation(payload.guildId, payload);
+        res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
+        return res.end(JSON.stringify({ ok: true, workflow }));
+      }
+
+      if (url.pathname === '/api/guild/automations/toggle' && req.method === 'POST') {
+        const payload = await readJsonBody();
+        const workflow = await toggleGuildAutomation(payload.guildId, payload.id, !!payload.enabled);
+        res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
+        return res.end(JSON.stringify({ ok: true, workflow }));
+      }
+
+      if (url.pathname === '/api/guild/automations/test' && req.method === 'POST') {
+        const payload = await readJsonBody();
+        const guild = await client.guilds.fetch(payload.guildId).catch(() => null);
+        if (!guild) {
+          res.writeHead(404, { 'Content-Type': 'application/json', ...corsHeaders });
+          return res.end(JSON.stringify({ error: 'Bot is not in that server yet.' }));
+        }
+        const rule = payload.id ? getGuildAutomationById(payload.guildId, payload.id) : payload.workflow;
+        if (!rule) {
+          res.writeHead(404, { 'Content-Type': 'application/json', ...corsHeaders });
+          return res.end(JSON.stringify({ error: 'Workflow not found' }));
+        }
+        const out = await testAutomationRule(guild, rule, payload.channelId || rule.actions?.[0]?.channelId);
+        res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
+        return res.end(JSON.stringify(out));
+      }
+
+      if (url.pathname === '/api/guild/automations' && req.method === 'DELETE') {
+        const payload = await readJsonBody();
+        const deleted = await deleteGuildAutomation(payload.guildId, payload.id);
+        res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
+        return res.end(JSON.stringify({ ok: true, deleted }));
+      }
+    } catch (autoErr) {
+      res.writeHead(400, { 'Content-Type': 'application/json', ...corsHeaders });
+      return res.end(JSON.stringify({ error: autoErr.message }));
     }
   }
 

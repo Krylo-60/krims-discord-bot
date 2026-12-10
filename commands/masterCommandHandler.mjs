@@ -535,6 +535,55 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // ⚡ KRIMS AUTOMATION STUDIO (/automations)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'automations') {
+      if (!interaction.guild) {
+        return interaction.reply({ content: '❌ `/automations` can only be used inside a server!', ephemeral: true });
+      }
+      const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+                      interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
+                      interaction.user.id === '1414143825538191373';
+      if (!isAdmin) {
+        return interaction.reply({ content: '❌ You need **Administrator** or **Manage Server** to manage workflows.', ephemeral: true });
+      }
+      const { listGuildAutomations, toggleGuildAutomation } = await import('../features/automationEngine.mjs');
+      const toggleId = interaction.options?.getString?.('toggle_id')?.trim();
+      if (toggleId) {
+        const list = listGuildAutomations(interaction.guild.id);
+        const target = list.find((w) => w.id === toggleId);
+        if (!target) {
+          return interaction.reply({ content: `❌ No workflow found with ID \`${toggleId}\`.`, ephemeral: true });
+        }
+        const updated = await toggleGuildAutomation(interaction.guild.id, toggleId, !target.enabled);
+        return interaction.reply({
+          content: `${updated.enabled ? '✅ Enabled' : '⏸️ Paused'} workflow **${updated.name}** (\`${updated.id}\`).`,
+          ephemeral: true,
+        });
+      }
+      const workflows = listGuildAutomations(interaction.guild.id);
+      const lines = workflows.slice(0, 15).map((w) =>
+        `${w.enabled ? '🟢' : '⚪'} **${w.name}** (\`${w.id}\`) — \`${w.triggerType}\` → ${w.actions.length} action(s) • **${w.runsCount}** runs`
+      );
+      const embed = new EmbedBuilder()
+        .setColor(0x00f2ff)
+        .setTitle(`⚡ Krims Automation Studio — ${interaction.guild.name}`)
+        .setDescription(
+          lines.length
+            ? `${lines.join('\n')}\n\nUse \`/automations toggle_id:<id>\` or open the visual studio below!`
+            : 'No workflows configured yet! Click **Open Automation Studio** below to build no-code Discord workflows in 30 seconds.'
+        )
+        .setFooter({ text: `Server ID: ${interaction.guild.id} • Krims Automation Studio` });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setLabel('⚡ Open Automation Studio')
+          .setStyle(ButtonStyle.Link)
+          .setURL(`https://custom-bot.krims-code.net/automations?guildId=${interaction.guild.id}`)
+      );
+      return interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+    }
+
+    // ──────────────────────────────────────────────────────────
     // 📦 1-CLICK SERVER TEMPLATE EXPORT (/export-template)
     // ──────────────────────────────────────────────────────────
     if (commandName === 'export-template') {

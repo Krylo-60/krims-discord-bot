@@ -1049,6 +1049,16 @@ export const masterCommandBuilders = [
     .setDescription('🎬 Watch the Official Krims Code AI™ Trailers (Part 1/5, Part 2/5) & Shorts!'),
 
   new SlashCommandBuilder()
+    .setName('automations')
+    .setDescription('⚡ View & toggle your server workflows from Krims Automation Studio!')
+    .addStringOption(opt =>
+      opt.setName('toggle_id')
+        .setDescription('Optional workflow ID (e.g. wf_...) to toggle ON/OFF')
+        .setRequired(false)
+    )
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
     .setName('rank-color')
     .setDescription('🎨 Customize your /rank card accent color (preset or custom #HEX)!')
     .addStringOption(opt =>
