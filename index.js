@@ -1085,39 +1085,30 @@ async function triggerTicketAIInstantResponse(channel, { user, subject = '', det
       fullTicketText.includes('credentials') || 
       fullTicketText.includes('login');
 
-    const prompt = `[NEW SUPPORT TICKET OPENED - INSTANT AI RESPONSE REQUIRED]
-User: @${user.tag} (ID: ${user.id})
-Ticket Subject / Department: "${subject}"
-User Submitted Details: "${details || 'No additional details provided'}"
+    const prompt = `[NEW SUPPORT TICKET OPENED]
+User: @${user.tag}
+Subject: "${subject}"
+Details: "${details || 'None'}"
 Server: "${guild?.name || 'Support Central'}"
-Admin Staff Status: ${areAdminsOffline ? 'ALL OWNERS & ADMIN ROLES ARE CURRENTLY OFFLINE' : 'OWNERS / ADMIN ROLES ARE ONLINE'}
+Staff Status: ${areAdminsOffline ? 'OFFLINE' : 'ONLINE'}
 
 Instructions:
-1. Greet the user warmly and confirm their ticket has been established.
-2. STAFF PRESENCE DIRECTIVE:
-   - If Admin Staff Status is OFFLINE: State clearly at the very top: "${offlineNotice}"
-   - If Admin Staff Status is ONLINE: State clearly at the very top: "${onlineNotice}"
-   - NOTE: Krylo is the supreme creator and bot owner, NOT a mod. The server founders and owners are the staff leadership. Always refer to them as "the owners and staff team".
-3. If this is a request to have a Custom Discord or Minecraft Server created by the Krims Code team:
-   - Enthusiastically confirm their custom server request has been logged!
-   - Highlight: "Our verified engineering staff will review all specs the moment they review this ticket."
-   - Prompt them with 3 quick questions to help speed up the build:
-     a) Server Theme: Is this for a Minecraft Clan/SMP, an esports gaming team, or a content/creator studio?
-     b) Key Features Needed: Roles/permissions, AutoMod defense, Leveling with custom rank cards, or a Custom Bot token?
-     c) Aesthetic: Any preferred color palette or custom banner ideas?
-4. If this is a Custom Bot Dashboard Password Reset / Change request:
-   - Confirm that passwords cannot be changed on the web for security against hijacking.
-   - Prompt them to provide their Custom Bot Application ID so staff can verify their owner status and reset it.
-5. For any other technical issue, bug, or bot question:
-   - Try your absolute best to immediately troubleshoot the error, explain the feature/command, or provide the direct solution!
-   - Reassure them that the owners and staff will review the transcript and assist.
-6. Format with clean Discord markdown, emojis, and a reassuring tone.`;
+- Start with: "${areAdminsOffline ? offlineNotice : onlineNotice}"
+- Keep it SHORT (3-5 lines max). Do NOT repeat the User/Subject/Details summary, do NOT use '---' or '####', and do NOT list unrelated services.
+- ${isCustomServerRequest
+    ? 'Since this is a Custom Server request, ask 3 short bullets: (1) Theme/game, (2) Key features needed, (3) Color/style.'
+    : isPasswordReset
+      ? 'Since this is a Dashboard Password Reset, ask for their Custom Bot Application ID so staff can verify ownership.'
+      : 'If the details describe a specific question/bug, answer it directly in 2-3 lines; if details are vague or a test, briefly ask what they need help with today.'}`;
 
-    const systemInstruction = `You are Krims Support AI, an intelligent, empathetic, and ultra-fast support assistant for the community server. ${areAdminsOffline ? 'The server owners and admin roles are currently offline. Apologize for the inconvenience, explain that the owners and staff are offline right now, but assure them that you (Krims) are here to help them with anything and that you will inform the owners and staff team about what they need the moment they come online.' : 'The server owners and staff team are alerted. Greet the user and assist them immediately with whatever they need.'} Never refer to Krylo as a mod; the server owners/founders are the leadership.`;
+    const systemInstruction = `You are Krims Support AI. Be concise, friendly, and direct (3-5 lines max, no '---' dividers, no '####' headers). Never refer to Krylo as a mod.`;
 
     let aiAnswer = null;
     if (typeof geminiDirectAsk === 'function') {
       aiAnswer = await geminiDirectAsk(prompt, systemInstruction, guild?.name, guild?.id, user.id, user.username);
+      if (aiAnswer) {
+        aiAnswer = aiAnswer.replace(/^#{1,6}\s*/gm, '**').replace(/^---+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+      }
     }
 
     if (!aiAnswer) {
@@ -4740,7 +4731,17 @@ client.on('interactionCreate', async (interaction) => {
         }
       }
 
-      let parentCat = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && (c.name.includes('SUPPORT') || c.name.includes('TICKETS')));
+      let parentCat = guild.channels.cache.find(c =>
+        c.type === ChannelType.GuildCategory &&
+        (/support|ticket|sᴜᴘᴘᴏʀᴛ|ᴛɪᴄᴋᴇᴛ/i.test(c.name.normalize('NFKD')) || c.name.includes('🎫'))
+      );
+      if (!parentCat) {
+        parentCat = await guild.channels.create({
+          name: '🎫 SUPPORT',
+          type: ChannelType.GuildCategory,
+          reason: 'Krims Ticket Engine',
+        }).catch(() => null);
+      }
 
       const staffRoles = guild.roles.cache.filter(r => 
         r.name.includes('Support') || 
@@ -7713,7 +7714,17 @@ client.on('interactionCreate', async (interaction) => {
     await interaction.deferReply({ ephemeral: true });
 
     try {
-      const supportCategory = interaction.guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && (c.name.includes('SUPPORT') || c.name.includes('TICKET')));
+      let supportCategory = interaction.guild.channels.cache.find(c =>
+        c.type === ChannelType.GuildCategory &&
+        (/support|ticket|sᴜᴘᴘᴏʀᴛ|ᴛɪᴄᴋᴇᴛ/i.test(c.name.normalize('NFKD')) || c.name.includes('🎫'))
+      );
+      if (!supportCategory) {
+        supportCategory = await interaction.guild.channels.create({
+          name: '🎫 SUPPORT',
+          type: ChannelType.GuildCategory,
+          reason: 'Krims Ticket Engine',
+        }).catch(() => null);
+      }
       const cleanUsername = interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '');
       const channel = await interaction.guild.channels.create({
         name: `ticket-${cleanUsername}`,
