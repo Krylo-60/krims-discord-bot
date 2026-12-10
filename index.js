@@ -58,7 +58,7 @@ import { getLocatorColor } from './features/locatorBarEngine.mjs';
 import { handleMessageXp, sendRankCard, handleRankCommand, startVoiceLevelTicker, handleVoiceStateUpdate, getUserLevel, handleLeaderboardButton, handlePrefixLeaderboard, buildLeaderboardPayload } from './features/mee6Levels.mjs';
 import { afkUsers, handleMute, handleUnmute, handleKick, handleBan, handleLockdown, handleSlowmode, handleAfk, handleRemindMe, handleEmbedBuilder } from './features/dynoModSystem.mjs';
 import { handleDevLogsCommand } from './features/devAuditLogger.mjs';
-import { generateAndSendTranscript } from './features/ticketTranscriptEngine.mjs';
+import { generateAndSendTranscript, listTicketTranscripts, getTicketTranscriptById } from './features/ticketTranscriptEngine.mjs';
 import { startServerStatCounters, handleStatCountersPrefix } from './features/serverStatCounters.mjs';
 import { handleAiEmailCommand, handleEmailButtonInteraction, handleIncomingEmailWebhook } from './features/aiEmailEngine.mjs';
 import { getFalixStatus, sendFalixPowerSignal, sendFalixCommand } from './falixServerEngine.mjs';
@@ -2540,7 +2540,12 @@ client.on('interactionCreate', async (interaction) => {
       if (!channel || !isTicketChannel) {
         return await interaction.reply({ content: '❌ This button can only be used inside ticket channels.', ephemeral: true });
       }
-      await interaction.reply('🔒 **Closing ticket channel in 5 seconds...** Thank you!');
+      await interaction.reply('🔒 **Closing ticket...** Saving transcript & DMing opener + server owner, deleting in 5 seconds.');
+      await generateAndSendTranscript({
+        channel,
+        guild: interaction.guild,
+        closedByUser: interaction.user
+      }).catch(() => {});
       setTimeout(async () => {
         await channel.delete('Ticket closed by user').catch(() => {});
       }, 5000);
@@ -14588,6 +14593,45 @@ const server = http.createServer(async (req, res) => {
       });
       return;
     }
+  }
+
+  if (url.pathname === '/api/transcripts' && req.method === 'GET') {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+    const guildId = url.searchParams.get('guildId') || '';
+    const tid = url.searchParams.get('id') || '';
+    if (tid) {
+      const item = await getTicketTranscriptById(tid);
+      res.writeHead(item ? 200 : 404, { 'Content-Type': 'application/json', ...cors });
+      return res.end(JSON.stringify(item ? { ok: true, transcript: item } : { error: 'Transcript not found' }));
+    }
+    if (!guildId) {
+      res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
+      return res.end(JSON.stringify({ error: 'guildId is required' }));
+    }
+    const items = await listTicketTranscripts(guildId);
+    res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
+    return res.end(JSON.stringify({ ok: true, transcripts: items }));
+  }
+
+  if (url.pathname.startsWith('/transcript/') && req.method === 'GET') {
+    const tid = url.pathname.slice('/transcript/'.length).split('/')[0];
+    const t = await getTicketTranscriptById(tid);
+    if (!t) {
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!doctype html><html><body style="background:#020617;color:#f8fafc;font-family:sans-serif;padding:40px;"><h2>Transcript Not Found</h2><p>This transcript ID does not exist or has been removed.</p></body></html>');
+    }
+    const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const rowsHtml = (t.messages || []).map((m) => {
+      const dt = new Date(m.timestamp || Date.now()).toLocaleString();
+      const embedsHtml = (m.embeds || []).map((e) => `<div style="border-left:3px solid #00f2ff;background:#0f172a;padding:8px 10px;margin-top:6px;border-radius:6px;"><strong>${esc(e.title)}</strong><div>${esc(e.description).replace(/\n/g, '<br>')}</div></div>`).join('');
+      return `<div style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06);"><div style="font-size:13px;color:#00f2ff;font-weight:700;">${esc(m.author)} <span style="color:#64748b;font-weight:400;font-size:11px;margin-left:8px;">${esc(dt)}</span></div><div style="margin-top:4px;color:#e2e8f0;font-size:14px;white-space:pre-wrap;">${esc(m.content)}</div>${embedsHtml}</div>`;
+    }).join('');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transcript #${esc(t.channelName)}</title></head><body style="background:#020617;color:#f8fafc;font-family:Inter,system-ui,sans-serif;margin:0;padding:24px;"><div style="max-width:860px;margin:0 auto;background:#0b1120;border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;"><div style="padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><div style="font-size:12px;color:#00f2ff;font-weight:700;">KRIMS TICKET TRANSCRIPT</div><h1 style="margin:4px 0 0;font-size:20px;">#${esc(t.channelName)} • ${esc(t.guildName)}</h1><div style="font-size:12px;color:#94a3b8;margin-top:4px;">Opened by ${esc(t.openerTag || t.openerId || 'Unknown')} • Closed by ${esc(t.closedByTag || 'Staff')} • ${t.messageCount} messages</div></div><a href="https://www.krims-code.net/transcripts?guildId=${esc(t.guildId)}" style="background:#00f2ff;color:#020617;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;">📚 All Server Transcripts</a></div><div>${rowsHtml || '<div style="padding:20px;color:#64748b;">No messages recorded.</div>'}</div></div></body></html>`);
   }
 
   if (url.pathname.startsWith('/api/guild/automations')) {

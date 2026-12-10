@@ -1,7 +1,24 @@
 import crypto from 'crypto';
 import { EmbedBuilder, AttachmentBuilder } from 'discord.js';
+import { db, neonPool } from '../databaseEngine.mjs';
 
-const TRANSCRIPT_API_URL = 'https://www.krims-code.net/api/transcripts';
+db.exec(`
+  CREATE TABLE IF NOT EXISTS ticket_transcripts (
+    id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL,
+    guild_name TEXT,
+    channel_name TEXT,
+    opener_id TEXT,
+    opener_tag TEXT,
+    closed_by_tag TEXT,
+    messages_json TEXT NOT NULL,
+    message_count INTEGER DEFAULT 0,
+    created_at INTEGER DEFAULT (strftime('%s','now') * 1000)
+  );
+  CREATE INDEX IF NOT EXISTS idx_ticket_transcripts_guild ON ticket_transcripts(guild_id);
+`);
+
+const PUBLIC_BOT_URL = (process.env.PUBLIC_BOT_URL || 'https://krims-discord-bot-d57m.onrender.com').replace(/\/$/, '');
 
 async function fetchAllChannelMessages(channel, maxMessages = 500) {
   const all = [];
@@ -64,67 +81,82 @@ export async function generateAndSendTranscript({ channel, guild, closedByUser =
       })),
     }));
 
-    const id = crypto.randomBytes(32).toString('base64url');
-    const secret = (process.env.TRANSCRIPT_API_SECRET || process.env.DISCORD_TOKEN || '').trim();
-    let transcriptUrl = null;
-    if (secret) {
-      try {
-        const res = await fetch(TRANSCRIPT_API_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${secret}`,
-          },
-          body: JSON.stringify({
-            id,
-            guildId: guild.id,
-            guildName: guild.name,
-            channelName: channel.name || 'ticket',
-            openerId,
-            openerTag,
-            closedByTag: closedByUser?.tag || closedByUser?.username || null,
-            messages: serialized,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          transcriptUrl = data.url || `https://www.krims-code.net/transcript/${id}`;
-        } else {
-          const errText = await res.text().catch(() => '');
-          console.warn(`[TicketTranscript] Upload failed (${res.status}): ${errText.slice(0, 150)} — falling back to .txt attachment`);
-        }
-      } catch (upErr) {
-        console.warn('[TicketTranscript] Upload error:', upErr.message);
-      }
+    const id = crypto.randomBytes(16).toString('base64url');
+    const now = Date.now();
+    const messagesJson = JSON.stringify(serialized);
+    db.prepare(`
+      INSERT INTO ticket_transcripts (id, guild_id, guild_name, channel_name, opener_id, opener_tag, closed_by_tag, messages_json, message_count, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      guild.id,
+      guild.name,
+      channel.name || 'ticket',
+      openerId,
+      openerTag,
+      closedByUser?.tag || closedByUser?.username || null,
+      messagesJson,
+      serialized.length,
+      now
+    );
+    if (neonPool) {
+      neonPool.query(`
+        CREATE TABLE IF NOT EXISTS ticket_transcripts (
+          id TEXT PRIMARY KEY,
+          guild_id TEXT NOT NULL,
+          guild_name TEXT,
+          channel_name TEXT,
+          opener_id TEXT,
+          opener_tag TEXT,
+          closed_by_tag TEXT,
+          messages_json TEXT NOT NULL,
+          message_count INTEGER DEFAULT 0,
+          created_at BIGINT DEFAULT 0
+        )
+      `).then(() =>
+        neonPool.query(
+          `INSERT INTO ticket_transcripts (id, guild_id, guild_name, channel_name, opener_id, opener_tag, closed_by_tag, messages_json, message_count, created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           ON CONFLICT (id) DO NOTHING`,
+          [id, guild.id, guild.name, channel.name || 'ticket', openerId, openerTag, closedByUser?.tag || closedByUser?.username || null, messagesJson, serialized.length, now]
+        )
+      ).catch(() => {});
     }
+
+    const transcriptUrl = `${PUBLIC_BOT_URL}/transcript/${id}`;
+    const archiveUrl = `https://www.krims-code.net/transcripts?guildId=${guild.id}`;
 
     const txtLines = serialized.map((m) => {
       const ts = new Date(m.timestamp).toISOString();
       const body = [m.content, ...(m.embeds || []).map((e) => `[Embed: ${e.title}] ${e.description}`.trim())].filter(Boolean).join(' ');
       return `[${ts}] ${m.author}: ${body || '(attachment)'}`;
     });
-    const txtContent = `Krims Ticket Transcript — #${channel.name || 'ticket'} (${guild.name})\nMessages: ${serialized.length}\n${'='.repeat(60)}\n${txtLines.join('\n') || '(No messages)'}\n`;
+    const txtContent = `Krims Ticket Transcript — #${channel.name || 'ticket'} (${guild.name})\nMessages: ${serialized.length}\nWeb Link: ${transcriptUrl}\n${'='.repeat(60)}\n${txtLines.join('\n') || '(No messages)'}\n`;
     const txtFile = new AttachmentBuilder(Buffer.from(txtContent, 'utf8'), {
       name: `${(channel.name || 'ticket').replace(/[^a-z0-9-_]+/gi, '-')}-transcript.txt`,
     });
 
-    const dmRecipientId = openerId || closedByUser?.id || null;
-    if (dmRecipientId) {
+    const recipientIds = new Set();
+    if (openerId) recipientIds.add(openerId);
+    else if (closedByUser?.id) recipientIds.add(closedByUser.id);
+    if (guild.ownerId) recipientIds.add(guild.ownerId);
+
+    for (const rid of recipientIds) {
       try {
-        const user = await channel.client.users.fetch(dmRecipientId).catch(() => null);
-        if (user) {
+        const user = await channel.client.users.fetch(rid).catch(() => null);
+        if (user && !user.bot) {
           const dmEmbed = new EmbedBuilder()
             .setColor(0x00F2FF)
-            .setTitle('🎫 Your ticket was closed')
+            .setTitle(`🎫 Ticket Closed — #${channel.name}`)
             .setDescription(
-              `Your ticket (**#${channel.name}**) in **${guild.name}** was closed (${serialized.length} messages).\n\n` +
-              (transcriptUrl
-                ? `🔗 **14-Day Transcript:** ${transcriptUrl}\n\n🔒 *This link is private — only share it with people you want to see your ticket.*`
-                : `📎 **Full transcript is attached as a \`.txt\` file below!**`)
+              `Ticket **#${channel.name}** in **${guild.name}** was closed (${serialized.length} messages).\n\n` +
+              `🔗 **View Online:** ${transcriptUrl}\n` +
+              `📚 **All Server Transcripts:** ${archiveUrl}\n` +
+              `📎 *Full \`.txt\` transcript is also attached below.*`
             )
             .setFooter({ text: `${guild.name} • Krims Code AI Transcripts` })
             .setTimestamp();
-          await user.send({ embeds: [dmEmbed], ...(transcriptUrl ? {} : { files: [txtFile] }) }).catch(() => {});
+          await user.send({ embeds: [dmEmbed], files: [txtFile] }).catch(() => {});
         }
       } catch {}
     }
@@ -144,16 +176,72 @@ export async function generateAndSendTranscript({ channel, guild, closedByUser =
             `**Opened By:** ${openerId ? `<@${openerId}>` : (openerTag || 'Unknown')}\n` +
             `**Closed By:** ${closedByUser ? `<@${closedByUser.id}>` : 'Staff'}\n` +
             `**Messages:** ${serialized.length}\n` +
-            (transcriptUrl ? `**14-Day Transcript:** [Open Private Transcript](${transcriptUrl})` : '**Transcript:** Attached below')
+            `**Transcript:** [Open Online](${transcriptUrl}) • [All Transcripts](${archiveUrl})`
           )
           .setTimestamp();
-        await logCh.send({ embeds: [logEmbed], ...(transcriptUrl ? {} : { files: [txtFile] }) }).catch(() => {});
+        await logCh.send({ embeds: [logEmbed], files: [txtFile] }).catch(() => {});
       }
     } catch {}
 
-    return transcriptUrl || 'attached-txt';
+    return transcriptUrl;
   } catch (err) {
     console.warn('[TicketTranscript] Error generating transcript:', err.message);
     return null;
   }
+}
+
+export async function listTicketTranscripts(guildId, limit = 50) {
+  const gId = String(guildId || '').trim();
+  if (!gId) return [];
+  let rows = db.prepare(
+    'SELECT id, guild_id, guild_name, channel_name, opener_id, opener_tag, closed_by_tag, message_count, created_at FROM ticket_transcripts WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?'
+  ).all(gId, limit);
+  if (rows.length === 0 && neonPool) {
+    try {
+      const q = await neonPool.query(
+        'SELECT id, guild_id, guild_name, channel_name, opener_id, opener_tag, closed_by_tag, message_count, created_at FROM ticket_transcripts WHERE guild_id = $1 ORDER BY created_at DESC LIMIT $2',
+        [gId, limit]
+      );
+      rows = q.rows || [];
+    } catch {}
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    guildId: r.guild_id,
+    guildName: r.guild_name,
+    channelName: r.channel_name,
+    openerId: r.opener_id,
+    openerTag: r.opener_tag,
+    closedByTag: r.closed_by_tag,
+    messageCount: Number(r.message_count || 0),
+    createdAt: Number(r.created_at || 0),
+    url: `${PUBLIC_BOT_URL}/transcript/${r.id}`,
+  }));
+}
+
+export async function getTicketTranscriptById(id) {
+  const tid = String(id || '').trim();
+  if (!tid) return null;
+  let row = db.prepare('SELECT * FROM ticket_transcripts WHERE id = ?').get(tid);
+  if (!row && neonPool) {
+    try {
+      const q = await neonPool.query('SELECT * FROM ticket_transcripts WHERE id = $1', [tid]);
+      row = q.rows?.[0] || null;
+    } catch {}
+  }
+  if (!row) return null;
+  let messages = [];
+  try { messages = JSON.parse(row.messages_json || '[]'); } catch {}
+  return {
+    id: row.id,
+    guildId: row.guild_id,
+    guildName: row.guild_name,
+    channelName: row.channel_name,
+    openerId: row.opener_id,
+    openerTag: row.opener_tag,
+    closedByTag: row.closed_by_tag,
+    messageCount: Number(row.message_count || messages.length),
+    createdAt: Number(row.created_at || 0),
+    messages,
+  };
 }
