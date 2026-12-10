@@ -1268,6 +1268,30 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           }
         } catch (_) {}
 
+        let liveGuildStats = '';
+        if (interaction.guild) {
+          const g = interaction.guild;
+          const allChs = Array.from(g.channels?.cache?.values?.() || []).filter(Boolean);
+          const textChs = allChs.filter(c => c.type === ChannelType.GuildText);
+          const voiceChs = allChs.filter(c => c.type === ChannelType.GuildVoice);
+          const catChs = allChs.filter(c => c.type === ChannelType.GuildCategory);
+          const roles = Array.from(g.roles?.cache?.values?.() || []).filter(r => r && r.id !== g.id);
+          const userRoles = Array.from(interaction.member?.roles?.cache?.values?.() || [])
+            .filter(r => r && r.id !== g.id)
+            .map(r => r.name)
+            .join(', ') || 'None';
+          liveGuildStats =
+            `REAL-TIME LIVE SERVER DATA (USE THESE EXACT NUMBERS — NEVER INVENT FAKE STATS OR FAKE CHANNELS/URLS):\n` +
+            `- Server Name: ${g.name}\n` +
+            `- Total Members: ${g.memberCount ?? 'Unknown'}\n` +
+            `- Total Channels: ${allChs.length} (${textChs.length} text, ${voiceChs.length} voice, ${catChs.length} categories)\n` +
+            `- Channel Names: ${textChs.slice(0, 25).map(c => '#' + c.name).join(', ') || 'None'}\n` +
+            `- Roles (${roles.length}): ${roles.slice(0, 20).map(r => '@' + r.name).join(', ') || 'None'}\n` +
+            `- Server Owner: <@${g.ownerId}>\n` +
+            `- Asking User Roles: [${userRoles}]\n` +
+            `- Official Krims Ecosystem URLs: https://www.krims-code.net, https://dash.krims-code.net, https://builder.krims-code.net, https://status.krims-code.net\n\n`;
+        }
+
         answer = await context.geminiDirectAsk(
           prompt, 
           sys, 
@@ -1275,7 +1299,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
           interaction.guildId || null, 
           interaction.user.id, 
           userName,
-          recentChatContext
+          liveGuildStats + recentChatContext
         ).catch(() => null);
       }
 
