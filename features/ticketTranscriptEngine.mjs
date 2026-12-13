@@ -18,7 +18,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_ticket_transcripts_guild ON ticket_transcripts(guild_id);
 `);
 
-const PUBLIC_BOT_URL = (process.env.PUBLIC_BOT_URL || 'https://krims-discord-bot-d57m.onrender.com').replace(/\/$/, '');
+const PUBLIC_BOT_URL = (process.env.PUBLIC_BOT_URL || 'https://dash.krims-code.net').replace(/\/$/, '');
 
 async function fetchAllChannelMessages(channel, maxMessages = 500) {
   const all = [];
