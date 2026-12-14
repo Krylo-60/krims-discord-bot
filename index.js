@@ -14062,6 +14062,45 @@ async function handleTicketMessage(message) {
     } catch {}
   }
 
+  // 0. Video Description Easter Egg Detector (+1,000 Krims Points = 500 KR)
+  try {
+    const VIDEO_EASTER_EGGS = [
+      { id: 'PART1', patterns: ['krims-egg-100', 'krims neural core'], label: 'Trailer Part 1 Easter Egg' },
+      { id: 'PART2', patterns: ['krims-pass-vip', 'krims pass unlocked'], label: 'Trailer Part 2 Easter Egg' },
+      { id: 'PART3', patterns: ['krimsmas-360-shard', 'shards of krims'], label: 'Trailer Part 3 Easter Egg' },
+    ];
+    const lowerTxt = (message.content || '').toLowerCase();
+    const matchedEgg = VIDEO_EASTER_EGGS.find((e) => e.patterns.some((p) => lowerTxt.includes(p)));
+    if (matchedEgg) {
+      const { db, addCoins, getBalance } = await import('./databaseEngine.mjs');
+      db.exec(`CREATE TABLE IF NOT EXISTS redeemed_gift_codes (code TEXT NOT NULL, user_id TEXT NOT NULL, claimed_at INTEGER, PRIMARY KEY (code, user_id))`);
+      const eggKey = `VIDEO_EGG_${matchedEgg.id}`;
+      const already = db.prepare('SELECT 1 FROM redeemed_gift_codes WHERE code = ? AND user_id = ?').get(eggKey, message.author.id);
+      if (already) {
+        await message.reply(`⚠️ <@${message.author.id}> You already claimed the **${matchedEgg.label}** reward! Try finding another Easter Egg in our other trailer descriptions!`);
+        return;
+      }
+      db.prepare('INSERT INTO redeemed_gift_codes (code, user_id, claimed_at) VALUES (?, ?, ?)').run(eggKey, message.author.id, Date.now());
+      await addCoins(message.author.id, 500);
+      const bal = getBalance(message.author.id)?.krylocoins ?? 500;
+      const eggEmbed = new EmbedBuilder()
+        .setColor(0x10B981)
+        .setTitle('🥚 Video Easter Egg Discovered!')
+        .setDescription(
+          `GG <@${message.author.id}>! You found the **${matchedEgg.label}**!\n\n` +
+          `• **Reward:** **+1,000 Krims Points** (\`500 KR\`)\n` +
+          `• **New Balance:** **${Number(bal).toLocaleString()} KR**\n\n` +
+          `*Keep watching our YouTube trailer descriptions for more hidden Easter Eggs!*`
+        )
+        .setFooter({ text: 'Krims Support AI • Video Easter Egg Hunt' })
+        .setTimestamp();
+      await message.reply({ embeds: [eggEmbed] });
+      return;
+    }
+  } catch (eggErr) {
+    console.warn('[EasterEgg] Handler notice:', eggErr.message);
+  }
+
   // AI bot responds to ticket messages
   try {
     await message.channel.sendTyping();

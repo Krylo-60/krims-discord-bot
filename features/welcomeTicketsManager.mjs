@@ -829,7 +829,11 @@ export async function handleWelcomeTicketInteraction(interaction) {
           .setCustomId('ticket_create_general')
           .setLabel('📩 Create Ticket')
           .setStyle(ButtonStyle.Primary)
-          .setEmoji('🎫')
+          .setEmoji('🎫'),
+        new ButtonBuilder()
+          .setCustomId('ticket_create_easteregg')
+          .setLabel('🥚 Claim Video Easter Egg')
+          .setStyle(ButtonStyle.Success)
       );
 
       await panelCh.send({ embeds: [panelEmbed], components: [panelRow] });
@@ -850,8 +854,9 @@ export async function handleWelcomeTicketInteraction(interaction) {
     const guild = interaction.guild;
     const user = interaction.user;
     const isBotReq = customId.includes('botreq') || customId.includes('bot_req');
-    const isStaffApp = !isBotReq && (customId.includes('staff') || customId.includes('mod') || customId.includes('admin'));
-    const channelPrefix = isBotReq ? 'bot-req-' : (isStaffApp ? 'staff-app-' : 'ticket-');
+    const isEasterEgg = customId === 'ticket_create_easteregg';
+    const isStaffApp = !isBotReq && !isEasterEgg && (customId.includes('staff') || customId.includes('mod') || customId.includes('admin'));
+    const channelPrefix = isEasterEgg ? 'easter-egg-' : (isBotReq ? 'bot-req-' : (isStaffApp ? 'staff-app-' : 'ticket-'));
     const cleanName = user.username.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'user';
     const targetChannelName = `${channelPrefix}${cleanName}`;
 
