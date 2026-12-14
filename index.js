@@ -14068,6 +14068,14 @@ async function handleTicketMessage(message) {
       { id: 'PART1', patterns: ['krims-egg-100', 'krims neural core'], label: 'Trailer Part 1 Easter Egg' },
       { id: 'PART2', patterns: ['krims-pass-vip', 'krims pass unlocked'], label: 'Trailer Part 2 Easter Egg' },
       { id: 'PART3', patterns: ['krimsmas-360-shard', 'shards of krims'], label: 'Trailer Part 3 Easter Egg' },
+      { id: 'V4', patterns: ['krims-egg-v4', 'krims vault key'], label: 'Sneak Peek Video Easter Egg' },
+      { id: 'V5', patterns: ['krims-egg-v5', 'krims cyber pulse'], label: 'Beta Trailer Easter Egg' },
+      { id: 'V6', patterns: ['krims-egg-v6', 'krims omega spark'], label: 'Beta v6.2 Video Easter Egg' },
+      { id: 'V7', patterns: ['krims-egg-v7', 'krims hyper core'], label: 'KryloSMP Video Easter Egg' },
+      { id: 'V8', patterns: ['krims-egg-v8', 'krims shadow blade'], label: 'Custom Bot 30s Video Easter Egg' },
+      { id: 'V9', patterns: ['krims-egg-v9', 'krims quantum drift'], label: 'Devlog #1 Video Easter Egg' },
+      { id: 'V10', patterns: ['krims-egg-v10', 'krims neon nexus'], label: 'Why I Built Krims Code Easter Egg' },
+      { id: 'V11', patterns: ['krims-egg-v11', 'krims phantom matrix'], label: 'Devlog Preview Easter Egg' },
     ];
     const lowerTxt = (message.content || '').toLowerCase();
     const matchedEgg = VIDEO_EASTER_EGGS.find((e) => e.patterns.some((p) => lowerTxt.includes(p)));
