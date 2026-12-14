@@ -101,6 +101,7 @@ import {
   buildExecutiveReminderEmbed,
   sendExecutiveFeatureReminder
 } from './features/featureExpander.mjs';
+import { handleSecurityWizardInteraction } from './features/securityWizard.mjs';
 import {
   initAutomationEngine,
   listGuildAutomations,
@@ -706,7 +707,7 @@ GuildChannelManager.prototype.create = async function(options) {
                   options.name.includes('VOICE')
                 ));
   const isServerBuilder = stack.includes('handleMasterSlashCommand') ||
-                          (options?.reason && (options.reason.includes('Krims Server Builder') || options.reason.includes('Krims /setup-server')));
+                          (options?.reason && (options.reason.includes('Krims Server Builder') || options.reason.includes('Krims /setup-server') || options.reason.includes('Krims Security Wizard')));
 
   if (!isTicket && !isDuel && !isJtc && !isLinkChannel && !isServerBuilder) {
     console.warn(`[🛡️ SAFETY SHIELD BLOCKED] Intercepted unauthorized channel creation on guild "${this.guild?.name}" (${this.guild?.id}):`, options?.name);
@@ -2072,6 +2073,11 @@ client.on('interactionCreate', async (interaction) => {
   }
 
   // 🔊 Handle Join-to-Create (JTC) Dynamic Voice Channel Controls
+  if ((interaction.isButton() || interaction.isStringSelectMenu()) && (interaction.customId?.startsWith('secwiz_') || interaction.customId === 'btn_sec_wizard_open')) {
+    const handled = await handleSecurityWizardInteraction(interaction);
+    if (handled) return;
+  }
+
   if ((interaction.isButton() || interaction.isModalSubmit()) && (
     interaction.customId.startsWith('jtc_') ||
     interaction.customId.startsWith('modal_jtc_')
@@ -2283,6 +2289,11 @@ client.on('interactionCreate', async (interaction) => {
   }
 
   // 💎 Handle Universal Ticket & Developer Application Interactions
+  if ((interaction.isButton() || interaction.isStringSelectMenu()) && (interaction.customId?.startsWith('secwiz_') || interaction.customId === 'btn_sec_wizard_open')) {
+    const handled = await handleSecurityWizardInteraction(interaction);
+    if (handled) return;
+  }
+
   if ((interaction.isButton() || interaction.isModalSubmit()) && (
     interaction.customId.startsWith('welcome_') || 
     interaction.customId.startsWith('tickets_') || 

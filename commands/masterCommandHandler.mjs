@@ -610,6 +610,10 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
+          .setCustomId('btn_sec_wizard_open')
+          .setLabel('🛡️ 4-Step Setup Wizard')
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
           .setCustomId('btn_security_autofix')
           .setLabel('🔒 1-Click Auto-Fix Safe Settings')
           .setStyle(ButtonStyle.Success)
