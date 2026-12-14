@@ -575,25 +575,32 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
         (c) => c && c.isTextBased?.() && /mod-log|audit-log|security-log|admin-log/i.test(c.name.normalize('NFKD'))
       );
 
+      const SEC_EMOJI = {
+        audit: '<a:krims_anim_audit:1581836575602512005>',
+        success: '<a:krims_anim_success:1581836569147351193>',
+        fail: '<a:krims_anim_fail:1581836570586255521>',
+        warn: '<a:krims_anim_warn:1581836571932495882>',
+      };
+
       let score = 100;
       const checks = [];
-      if (has2FA) checks.push('✅ **2FA for Moderation:** Enabled');
-      else { score -= 20; checks.push('❌ **2FA for Moderation:** Disabled *(Enable in Server Settings → Safety Setup)*'); }
+      if (has2FA) checks.push(`${SEC_EMOJI.success} **2FA for Moderation:** Enabled`);
+      else { score -= 20; checks.push(`${SEC_EMOJI.fail} **2FA for Moderation:** Disabled *(Enable in Server Settings → Safety Setup)*`); }
 
-      if (riskyEvPerms.length === 0) checks.push('✅ **`@everyone` Role Permissions:** Safe');
-      else { score -= Math.min(25, riskyEvPerms.length * 10); checks.push(`❌ **\`@everyone\` Risky Permissions:** ${riskyEvPerms.join(', ')}`); }
+      if (riskyEvPerms.length === 0) checks.push(`${SEC_EMOJI.success} **\`@everyone\` Role Permissions:** Safe`);
+      else { score -= Math.min(25, riskyEvPerms.length * 10); checks.push(`${SEC_EMOJI.fail} **\`@everyone\` Risky Permissions:** ${riskyEvPerms.join(', ')}`); }
 
-      if (verLevel >= 1) checks.push(`✅ **Verification Level:** Level ${verLevel}`);
-      else { score -= 15; checks.push('❌ **Verification Level:** None *(Set to Low/Medium)*'); }
+      if (verLevel >= 1) checks.push(`${SEC_EMOJI.success} **Verification Level:** Level ${verLevel}`);
+      else { score -= 15; checks.push(`${SEC_EMOJI.fail} **Verification Level:** None *(Set to Low/Medium)*`); }
 
-      if (hasAutoMod) checks.push(`✅ **AutoMod Rules:** ${autoModRules.size} active`);
-      else { score -= 15; checks.push('❌ **AutoMod Rules:** None configured'); }
+      if (hasAutoMod) checks.push(`${SEC_EMOJI.success} **AutoMod Rules:** ${autoModRules.size} active`);
+      else { score -= 15; checks.push(`${SEC_EMOJI.fail} **AutoMod Rules:** None configured`); }
 
-      if (hasLogCh) checks.push('✅ **Mod / Security Logs Channel:** Found');
-      else { score -= 10; checks.push('❌ **Mod / Security Logs Channel:** Missing (`#mod-logs`)'); }
+      if (hasLogCh) checks.push(`${SEC_EMOJI.success} **Mod / Security Logs Channel:** Found`);
+      else { score -= 10; checks.push(`${SEC_EMOJI.fail} **Mod / Security Logs Channel:** Missing (\`#mod-logs\`)`); }
 
-      if (adminRoles.length <= 3) checks.push(`✅ **Admin Roles Count:** ${adminRoles.length} non-bot role(s)`);
-      else { score -= 15; checks.push(`⚠️ **Admin Roles Count:** ${adminRoles.length} roles have Administrator`); }
+      if (adminRoles.length <= 3) checks.push(`${SEC_EMOJI.success} **Admin Roles Count:** ${adminRoles.length} non-bot role(s)`);
+      else { score -= 15; checks.push(`${SEC_EMOJI.warn} **Admin Roles Count:** ${adminRoles.length} roles have Administrator`); }
 
       score = Math.max(0, score);
       const rank = score >= 90 ? 'S (Fortress)' : score >= 75 ? 'A (Strong)' : score >= 55 ? 'B/C (Needs Improvement)' : 'D (At Risk)';
@@ -602,22 +609,24 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
 
       const embed = new EmbedBuilder()
         .setColor(score >= 80 ? 0x10b981 : score >= 55 ? 0xf59e0b : 0xef4444)
-        .setTitle(`🛡️ Server Security Audit — ${g.name}`)
         .setDescription(
+          `${SEC_EMOJI.audit} **Server Security Audit — ${g.name}**\n` +
           `**Overall Score:** **${score}/100** • \`${rank}\`\n${bar}\n\n` +
           checks.join('\n')
         )
-        .setFooter({ text: 'Krims Security Shield • Click Auto-Fix to lock down @everyone & verification' })
+        .setFooter({ text: 'Krims Security Shield • Click 4-Step Setup Wizard or Auto-Fix below' })
         .setTimestamp();
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId('btn_sec_wizard_open')
-          .setLabel('🛡️ 4-Step Setup Wizard')
+          .setLabel('4-Step Setup Wizard')
+          .setEmoji({ id: '1581836567641858118', animated: true })
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId('btn_security_autofix')
-          .setLabel('🔒 1-Click Auto-Fix Safe Settings')
+          .setLabel('1-Click Auto-Fix Safe Settings')
+          .setEmoji({ id: '1581836569147351193', animated: true })
           .setStyle(ButtonStyle.Success)
       );
       return interaction.editReply({ embeds: [embed], components: [row] });

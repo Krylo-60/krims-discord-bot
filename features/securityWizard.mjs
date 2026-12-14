@@ -12,6 +12,23 @@ import { saveGuildSettings } from '../databaseEngine.mjs';
 
 const wizardState = new Map();
 
+const EMOJI = {
+  setup: '<a:krims_anim_setup:1581836567641858118>',
+  success: '<a:krims_anim_success:1581836569147351193>',
+  fail: '<a:krims_anim_fail:1581836570586255521>',
+  warn: '<a:krims_anim_warn:1581836571932495882>',
+  pending: '<a:krims_anim_pending:1581836573115154442>',
+  bolt: '<a:krims_anim_bolt:1581836574306476143>',
+  audit: '<a:krims_anim_audit:1581836575602512005>',
+};
+
+const EMOJI_ID = {
+  setup: { id: '1581836567641858118', animated: true },
+  success: { id: '1581836569147351193', animated: true },
+  pending: { id: '1581836573115154442', animated: true },
+  bolt: { id: '1581836574306476143', animated: true },
+};
+
 const ALL_MODULES = [
   { id: 'lock_everyone', step: 1, label: 'Lock @everyone Risky Perms', desc: 'Strip Admin, Manage Roles/Channels/Webhooks & @everyone ping' },
   { id: 'verif_low', step: 2, label: 'Verification Level (Low)', desc: 'Require verified email on Discord accounts before chatting' },
@@ -54,7 +71,7 @@ export function buildWizardPayload(guild, userId) {
   const st = getState(guild.id, userId);
   const aboveCount = getRolesAboveBot(guild);
   const hierarchyWarn = aboveCount > 0
-    ? `⚠️ **${aboveCount} role(s) are above @Krims Code AI:** their members cannot be sanctioned, and the bot cannot assign these roles. Move **@Krims Code AI** higher in **Server Settings → Roles**.\n\n`
+    ? `${EMOJI.warn} **${aboveCount} role(s) are above @Krims Code AI:** their members cannot be sanctioned, and the bot cannot assign these roles. Move **@Krims Code AI** higher in **Server Settings → Roles**.\n\n`
     : '';
   const metaLine = `\`${guild.memberCount || 0} members\` • Security Setup\n`;
 
@@ -62,20 +79,20 @@ export function buildWizardPayload(guild, userId) {
     const chosen = ALL_MODULES.filter((m) => st.selected.has(m.id));
     const embed = new EmbedBuilder()
       .setColor(0x10b981)
-      .setTitle('📋 Summary — Ready to Install')
       .setDescription(
+        `${EMOJI.audit} **Summary — Ready to Install**\n` +
+        metaLine + '\n' +
         hierarchyWarn +
-        metaLine +
         'Here is what **Krims Code AI** will configure on this server:\n\n' +
         (chosen.length
-          ? chosen.map((m) => `✅ **${m.label}** — ${m.desc}`).join('\n')
-          : '⚠️ No modules selected — go back to pick at least one protection.')
+          ? chosen.map((m) => `${EMOJI.success} **${m.label}** — ${m.desc}`).join('\n')
+          : `${EMOJI.warn} No modules selected — go back to pick at least one protection.`)
       )
       .setFooter({ text: 'Krims Security Wizard • Nothing changes until you click Install' });
 
     const navRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('secwiz_back').setLabel('«').setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId('secwiz_install').setLabel('Install').setStyle(ButtonStyle.Success).setDisabled(chosen.length === 0),
+      new ButtonBuilder().setCustomId('secwiz_install').setLabel('Install').setEmoji(EMOJI_ID.success).setStyle(ButtonStyle.Success).setDisabled(chosen.length === 0),
       new ButtonBuilder().setCustomId('secwiz_toggle_view').setLabel(st.condensed ? 'Guided view' : 'Condensed view').setStyle(ButtonStyle.Secondary)
     );
     const linkRow = new ActionRowBuilder().addComponents(
@@ -88,17 +105,18 @@ export function buildWizardPayload(guild, userId) {
   if (st.condensed) {
     const embed = new EmbedBuilder()
       .setColor(0x00f2ff)
-      .setTitle('⚡ Installation (Condensed View)')
       .setDescription(
+        `${EMOJI.bolt} **Installation (Condensed View)**\n` +
+        metaLine + '\n' +
         hierarchyWarn +
-        metaLine +
-        'Krims has prepared the protections suited to this server. Check or uncheck modules below, then click **Continue**.'
+        'Krims has prepared the protections suited to this server. Check or uncheck modules below, then click **Continue**.\n\n' +
+        ALL_MODULES.map((m) => `${st.selected.has(m.id) ? EMOJI.success : EMOJI.pending} **${m.label}**`).join('\n')
       )
       .setFooter({ text: `${st.selected.size}/${ALL_MODULES.length} protections selected` });
 
     const select = new StringSelectMenuBuilder()
       .setCustomId('secwiz_select_all')
-      .setPlaceholder('⚡ To install (select protections)')
+      .setPlaceholder('To install (select protections)')
       .setMinValues(0)
       .setMaxValues(ALL_MODULES.length)
       .addOptions(
@@ -107,6 +125,7 @@ export function buildWizardPayload(guild, userId) {
             .setLabel(m.label)
             .setDescription(m.desc.slice(0, 95))
             .setValue(m.id)
+            .setEmoji(st.selected.has(m.id) ? EMOJI_ID.success : EMOJI_ID.pending)
             .setDefault(st.selected.has(m.id))
         )
       );
@@ -127,12 +146,12 @@ export function buildWizardPayload(guild, userId) {
   const stepMods = ALL_MODULES.filter((m) => m.step === st.step);
   const embed = new EmbedBuilder()
     .setColor(0x00f2ff)
-    .setTitle(`🛡️ ${stepInfo.title}`)
     .setDescription(
+      `${EMOJI.setup} **${stepInfo.title}**\n` +
+      metaLine + '\n' +
       hierarchyWarn +
-      metaLine +
       `${stepInfo.desc}\n\n` +
-      stepMods.map((m) => `${st.selected.has(m.id) ? '✅' : '⬜'} **${m.label}** — ${m.desc}`).join('\n')
+      stepMods.map((m) => `${st.selected.has(m.id) ? EMOJI.success : EMOJI.pending} **${m.label}** — ${m.desc}`).join('\n')
     )
     .setFooter({ text: `Krims Security Wizard • Step ${st.step}/4` });
 
@@ -147,6 +166,7 @@ export function buildWizardPayload(guild, userId) {
           .setLabel(m.label)
           .setDescription(m.desc.slice(0, 95))
           .setValue(m.id)
+          .setEmoji(st.selected.has(m.id) ? EMOJI_ID.success : EMOJI_ID.pending)
           .setDefault(st.selected.has(m.id))
       )
     );
@@ -243,20 +263,20 @@ export async function handleSecurityWizardInteraction(interaction) {
       ];
       if (strip.some((b) => g.roles.everyone.permissions.has(b))) {
         await g.roles.everyone.setPermissions(g.roles.everyone.permissions.remove(strip), 'Krims Security Wizard')
-          .then(() => applied.push('✅ Locked down `@everyone` risky permissions'))
+          .then(() => applied.push(`${EMOJI.success} Locked down \`@everyone\` risky permissions`))
           .catch((e) => errors.push(`@everyone perms: ${e.message}`));
       } else {
-        applied.push('✅ `@everyone` permissions already safe');
+        applied.push(`${EMOJI.success} \`@everyone\` permissions already safe`);
       }
     }
 
     if (st.selected.has('verif_low')) {
       if (Number(g.verificationLevel || 0) === 0) {
         await g.setVerificationLevel(1, 'Krims Security Wizard')
-          .then(() => applied.push('✅ Raised Verification Level to **Low**'))
+          .then(() => applied.push(`${EMOJI.success} Raised Verification Level to **Low**`))
           .catch((e) => errors.push(`Verification: ${e.message}`));
       } else {
-        applied.push(`✅ Verification Level already Level ${g.verificationLevel}`);
+        applied.push(`${EMOJI.success} Verification Level already Level ${g.verificationLevel}`);
       }
     }
 
@@ -269,7 +289,7 @@ export async function handleSecurityWizardInteraction(interaction) {
             .catch(() => {});
         }
       }
-      applied.push(`✅ Set ${locked} info channel(s) to read-only`);
+      applied.push(`${EMOJI.success} Set ${locked} info channel(s) to read-only`);
     }
 
     if (st.selected.has('anti_raid') || st.selected.has('anti_spam') || st.selected.has('anti_link')) {
@@ -278,7 +298,7 @@ export async function handleSecurityWizardInteraction(interaction) {
         antiSpam: st.selected.has('anti_spam'),
         antiLink: st.selected.has('anti_link'),
       }).catch(() => {});
-      applied.push('✅ Enabled Krims Anti-Raid / Anti-Spam / Invite shields');
+      applied.push(`${EMOJI.success} Enabled Krims Anti-Raid / Anti-Spam / Invite shields`);
     }
 
     if (st.selected.has('automod_rule')) {
@@ -291,10 +311,10 @@ export async function handleSecurityWizardInteraction(interaction) {
           triggerMetadata: { keywordFilter: ['discord.gg/*', 'free nitro*', '*airdrop*claim*'] },
           actions: [{ type: 1 }],
           enabled: true,
-        }).then(() => applied.push('✅ Created native Discord AutoMod rule'))
+        }).then(() => applied.push(`${EMOJI.success} Created native Discord AutoMod rule`))
           .catch((e) => errors.push(`AutoMod: ${e.message}`));
       } else {
-        applied.push(`✅ Native AutoMod already active (${existing.size} rules)`);
+        applied.push(`${EMOJI.success} Native AutoMod already active (${existing.size} rules)`);
       }
     }
 
@@ -308,20 +328,20 @@ export async function handleSecurityWizardInteraction(interaction) {
           type: ChannelType.GuildText,
           reason: 'Krims Security Wizard',
           permissionOverwrites: [{ id: g.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] }],
-        }).then((c) => applied.push(`✅ Created private <#${c.id}>`))
+        }).then((c) => applied.push(`${EMOJI.success} Created private <#${c.id}>`))
           .catch((e) => errors.push(`mod-logs: ${e.message}`));
       } else {
-        applied.push('✅ Mod-logs channel already exists');
+        applied.push(`${EMOJI.success} Mod-logs channel already exists`);
       }
     }
 
     const doneEmbed = new EmbedBuilder()
       .setColor(0x10b981)
-      .setTitle('✅ Security Protections Installed!')
       .setDescription(
+        `${EMOJI.success} **Security Protections Installed!**\n\n` +
         applied.join('\n') +
-        (errors.length ? `\n\n⚠️ **Warnings:**\n${errors.join('\n')}` : '') +
-        (g.mfaLevel !== 1 ? '\n\nℹ️ *Enable **Require 2FA for moderation** in Server Settings → Safety Setup for 100/100 score.*' : '')
+        (errors.length ? `\n\n${EMOJI.warn} **Warnings:**\n${errors.join('\n')}` : '') +
+        (g.mfaLevel !== 1 ? `\n\n${EMOJI.bolt} *Enable **Require 2FA for moderation** in Server Settings → Safety Setup for 100/100 score.*` : '')
       )
       .setFooter({ text: 'Krims Security Wizard • All protections active' });
 
