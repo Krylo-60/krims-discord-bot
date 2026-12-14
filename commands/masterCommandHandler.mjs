@@ -161,12 +161,14 @@ function updateSafeUserBalance(userId, amount, xpData = {}) {
  */
 export async function handleMasterSlashCommand(interaction, client, context = {}) {
   const rawCommandName = interaction.commandName;
-  const GROUPED_PARENTS = new Set(['mod', 'eco', 'game', 'rpg', 'ticket']);
+  const GROUPED_PARENTS = new Set(['mod', 'eco', 'game', 'rpg', 'ticket', 'server', 'krims']);
   let commandName = rawCommandName;
   if (GROUPED_PARENTS.has(rawCommandName)) {
     const sub = interaction.options?.getSubcommand?.(false);
     if (rawCommandName === 'ticket') {
       commandName = sub === 'close' ? 'close' : 'ticket';
+    } else if (rawCommandName === 'server') {
+      commandName = sub === 'setup' ? 'setup-server' : (sub === 'export' ? 'export-template' : (sub || rawCommandName));
     } else if (sub) {
       commandName = sub;
     }

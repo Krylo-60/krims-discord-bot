@@ -1125,6 +1125,15 @@ const SUBCOMMAND_GROUPS = {
     description: 'Support ticket management (open & close tickets)',
     members: ['ticket', 'close'],
     rename: { ticket: 'open' }
+  },
+  server: {
+    description: 'Server builder, template export, automations & security audit',
+    members: ['setup-server', 'export-template', 'automations', 'security-audit'],
+    rename: { 'setup-server': 'setup', 'export-template': 'export' }
+  },
+  krims: {
+    description: 'Krims Rank Card Studio & Official Videos',
+    members: ['rank-color', 'videos']
   }
 };
 
@@ -1232,9 +1241,13 @@ export const CUSTOM_BOT_SLASH_COMMANDS = new Set([
   // Economy & Progression
   'daily', 'balance', 'pay', 'trade', 'work', 'rank', 'profile', 'leaderboard', 'store', 'redeem',
   // Games, Counting & Tournaments
-  'counting', 'setupcounting', 'tournament', 'challenge', 'duel', 'pvp', 'slots', 'spin', 'chest', 'jackpot'
+  'counting', 'setupcounting', 'tournament', 'challenge', 'duel', 'pvp', 'slots', 'spin', 'chest', 'jackpot',
+  // Server Tools, Security & Krims Studio
+  'setup-server', 'export-template', 'automations', 'security-audit', 'rank-color', 'videos'
 ]);
 
-export const customBotCommandJson = masterCommandBuilders
-  .map(cmd => typeof cmd?.toJSON === 'function' ? cmd.toJSON() : cmd)
-  .filter(cmd => CUSTOM_BOT_SLASH_COMMANDS.has(cmd.name));
+export const customBotCommandJson = groupSlashCommands(
+  masterCommandBuilders
+    .map(cmd => typeof cmd?.toJSON === 'function' ? cmd.toJSON() : cmd)
+    .filter(cmd => CUSTOM_BOT_SLASH_COMMANDS.has(cmd.name))
+);
