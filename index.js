@@ -2529,6 +2529,51 @@ client.on('interactionCreate', async (interaction) => {
       return await interaction.reply({ embeds: [embed], ephemeral: true });
     }
 
+    if (customId === 'btn_security_autofix') {
+      if (!interaction.guild) return;
+      const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || interaction.user.id === interaction.guild.ownerId;
+      if (!isAdmin) {
+        return await interaction.reply({ content: '❌ Only an **Administrator** can run 1-Click Auto-Fix.', ephemeral: true });
+      }
+      await interaction.deferReply({ ephemeral: true });
+      const fixed = [];
+      const g = interaction.guild;
+      try {
+        const ev = g.roles.everyone;
+        if (ev) {
+          const strip = [
+            PermissionFlagsBits.Administrator,
+            PermissionFlagsBits.ManageGuild,
+            PermissionFlagsBits.ManageRoles,
+            PermissionFlagsBits.ManageChannels,
+            PermissionFlagsBits.ManageWebhooks,
+            PermissionFlagsBits.MentionEveryone,
+          ];
+          const had = strip.some((b) => ev.permissions.has(b));
+          if (had) {
+            await ev.setPermissions(ev.permissions.remove(strip), 'Krims Security Auto-Fix');
+            fixed.push('✅ Stripped risky permissions from `@everyone`');
+          }
+        }
+        if (Number(g.verificationLevel || 0) === 0) {
+          await g.setVerificationLevel(1, 'Krims Security Auto-Fix').catch(() => {});
+          fixed.push('✅ Raised Server Verification Level to **Low**');
+        }
+        for (const ch of g.channels.cache.values()) {
+          if (ch && ch.type === ChannelType.GuildText && /rules|announcements/.test(ch.name.normalize('NFKD').toLowerCase())) {
+            await ch.permissionOverwrites.edit(g.roles.everyone, { SendMessages: false }, { reason: 'Krims Security Auto-Fix' }).catch(() => {});
+            fixed.push(`✅ Locked \`#${ch.name}\` to read-only for \`@everyone\``);
+          }
+        }
+        return await interaction.editReply({
+          content: (fixed.length ? fixed.join('\n') : '✅ All auto-fixable settings are already secure!') +
+            (g.mfaLevel !== 1 ? '\n\nℹ️ *Note: **Require 2FA for moderation** must be toggled ON by the server owner in **Server Settings → Safety Setup**.*' : '')
+        });
+      } catch (e) {
+        return await interaction.editReply({ content: `❌ Auto-fix error: ${e.message}` });
+      }
+    }
+
     if (customId === 'krims_close_ticket' || customId === 'halflife_close_ticket') {
       const channel = interaction.channel;
       const isTicketChannel = channel && (

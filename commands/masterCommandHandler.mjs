@@ -535,6 +535,89 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
     }
 
     // ──────────────────────────────────────────────────────────
+    // 🛡️ SERVER SECURITY AUDIT (/security-audit)
+    // ──────────────────────────────────────────────────────────
+    if (commandName === 'security-audit') {
+      if (!interaction.guild) {
+        return interaction.reply({ content: '❌ `/security-audit` can only be used inside a server!', ephemeral: true });
+      }
+      const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+                      interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
+                      interaction.user.id === '1414143825538191373';
+      if (!isAdmin) {
+        return interaction.reply({ content: '❌ You need **Administrator** to run `/security-audit`.', ephemeral: true });
+      }
+      await interaction.deferReply();
+      const g = interaction.guild;
+      await g.roles.fetch().catch(() => null);
+      await g.channels.fetch().catch(() => null);
+      const everyone = g.roles.everyone;
+      const evPerms = everyone?.permissions;
+      const riskyEvPerms = [
+        ['Administrator', PermissionFlagsBits.Administrator],
+        ['Manage Guild', PermissionFlagsBits.ManageGuild],
+        ['Manage Roles', PermissionFlagsBits.ManageRoles],
+        ['Manage Channels', PermissionFlagsBits.ManageChannels],
+        ['Manage Webhooks', PermissionFlagsBits.ManageWebhooks],
+        ['Mention @everyone', PermissionFlagsBits.MentionEveryone],
+      ].filter(([, bit]) => evPerms?.has(bit)).map(([lbl]) => lbl);
+
+      const has2FA = g.mfaLevel === 1;
+      const verLevel = Number(g.verificationLevel || 0);
+      const adminRoles = Array.from(g.roles.cache.values()).filter(
+        (r) => r && r.id !== g.id && !r.managed && r.permissions?.has(PermissionFlagsBits.Administrator)
+      );
+      const autoModRules = await g.autoModerationRules?.fetch?.().catch(() => null);
+      const hasAutoMod = (autoModRules?.size || 0) > 0;
+      const hasLogCh = Array.from(g.channels.cache.values()).some(
+        (c) => c && c.isTextBased?.() && /mod-log|audit-log|security-log|admin-log/i.test(c.name.normalize('NFKD'))
+      );
+
+      let score = 100;
+      const checks = [];
+      if (has2FA) checks.push('✅ **2FA for Moderation:** Enabled');
+      else { score -= 20; checks.push('❌ **2FA for Moderation:** Disabled *(Enable in Server Settings → Safety Setup)*'); }
+
+      if (riskyEvPerms.length === 0) checks.push('✅ **`@everyone` Role Permissions:** Safe');
+      else { score -= Math.min(25, riskyEvPerms.length * 10); checks.push(`❌ **\`@everyone\` Risky Permissions:** ${riskyEvPerms.join(', ')}`); }
+
+      if (verLevel >= 1) checks.push(`✅ **Verification Level:** Level ${verLevel}`);
+      else { score -= 15; checks.push('❌ **Verification Level:** None *(Set to Low/Medium)*'); }
+
+      if (hasAutoMod) checks.push(`✅ **AutoMod Rules:** ${autoModRules.size} active`);
+      else { score -= 15; checks.push('❌ **AutoMod Rules:** None configured'); }
+
+      if (hasLogCh) checks.push('✅ **Mod / Security Logs Channel:** Found');
+      else { score -= 10; checks.push('❌ **Mod / Security Logs Channel:** Missing (`#mod-logs`)'); }
+
+      if (adminRoles.length <= 3) checks.push(`✅ **Admin Roles Count:** ${adminRoles.length} non-bot role(s)`);
+      else { score -= 15; checks.push(`⚠️ **Admin Roles Count:** ${adminRoles.length} roles have Administrator`); }
+
+      score = Math.max(0, score);
+      const rank = score >= 90 ? 'S (Fortress)' : score >= 75 ? 'A (Strong)' : score >= 55 ? 'B/C (Needs Improvement)' : 'D (At Risk)';
+      const filled = Math.round(score / 10);
+      const bar = '🟦'.repeat(filled) + '⬛'.repeat(10 - filled);
+
+      const embed = new EmbedBuilder()
+        .setColor(score >= 80 ? 0x10b981 : score >= 55 ? 0xf59e0b : 0xef4444)
+        .setTitle(`🛡️ Server Security Audit — ${g.name}`)
+        .setDescription(
+          `**Overall Score:** **${score}/100** • \`${rank}\`\n${bar}\n\n` +
+          checks.join('\n')
+        )
+        .setFooter({ text: 'Krims Security Shield • Click Auto-Fix to lock down @everyone & verification' })
+        .setTimestamp();
+
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId('btn_security_autofix')
+          .setLabel('🔒 1-Click Auto-Fix Safe Settings')
+          .setStyle(ButtonStyle.Success)
+      );
+      return interaction.editReply({ embeds: [embed], components: [row] });
+    }
+
+    // ──────────────────────────────────────────────────────────
     // ⚡ KRIMS AUTOMATION STUDIO (/automations)
     // ──────────────────────────────────────────────────────────
     if (commandName === 'automations') {

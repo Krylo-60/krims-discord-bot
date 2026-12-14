@@ -1060,6 +1060,11 @@ export const masterCommandBuilders = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
   new SlashCommandBuilder()
+    .setName('security-audit')
+    .setDescription('🛡️ Scan your server security (0–100 score) + 1-Click Auto-Fix risky permissions!')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
+  new SlashCommandBuilder()
     .setName('rank-color')
     .setDescription('🎨 Customize your /rank card accent color (preset or custom #HEX)!')
     .addStringOption(opt =>
