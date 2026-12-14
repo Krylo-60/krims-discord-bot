@@ -1175,6 +1175,36 @@ const ungroupedMasterJson = masterCommandBuilders
 
 export const masterCommandJson = groupSlashCommands(ungroupedMasterJson);
 
+export function buildAllCommandsChunks() {
+  const lines = ['### 📜 All Krims Code AI™ Commands (Slash + Prefix)\n'];
+  for (const cmd of masterCommandJson) {
+    const subs = Array.isArray(cmd.options) ? cmd.options.filter(o => o.type === 1) : [];
+    if (subs.length > 0) {
+      lines.push(`**/${cmd.name}** — ${cmd.description || ''}`);
+      for (const s of subs) {
+        lines.push(`• \`/${cmd.name} ${s.name}\` — ${s.description || ''}`);
+      }
+    } else {
+      lines.push(`• \`/${cmd.name}\` — ${cmd.description || ''}`);
+    }
+  }
+  lines.push('\n**Prefix Commands (`!`):**');
+  lines.push([...PREFIX_ONLY_COMMANDS].map(c => `\`!${c}\``).join(' • '));
+
+  const chunks = [];
+  let buf = '';
+  for (const line of lines) {
+    if ((buf + '\n' + line).length > 1950) {
+      if (buf) chunks.push(buf);
+      buf = line;
+    } else {
+      buf = buf ? `${buf}\n${line}` : line;
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks;
+}
+
 /**
  * Guild-exclusive slash commands synced to Krims Code HQ & Skybase servers.
  */

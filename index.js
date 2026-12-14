@@ -136,7 +136,7 @@ import { fetchLiveWeather, extractWeatherQueryCity, WMO_WEATHER_CODES } from './
 import { tavilyFallbackSearch } from './features/tavilySearchEngine.mjs';
 import { TopggManager } from './features/topggManager.mjs';
 import { handleMasterSlashCommand } from './commands/masterCommandHandler.mjs';
-import { masterCommandJson, hqGuildOnlyCommandJson } from './commands/masterCommandRegistry.mjs';
+import { masterCommandJson, hqGuildOnlyCommandJson, buildAllCommandsChunks } from './commands/masterCommandRegistry.mjs';
 import { initTwitchBot, joinChannel, leaveChannel, getJoinedChannels } from './features/twitchBot.mjs';
 import { generateVerificationCode, toggleNicknameSync, getActiveCodeForUser, buildVerificationResponse, loadSupporters } from './features/twitchVerificationEngine.mjs';
 import { handleRosterMessage } from './features/rosterAutoNick.mjs';
@@ -2942,6 +2942,14 @@ client.on('interactionCreate', async (interaction) => {
     // ⚡ KryloStyle Public Bot Help Matrix - Interactive Category Switcher
     if (customId === 'menu_help_category') {
       const selected = values[0];
+      if (selected === 'cat_all') {
+        const chunks = buildAllCommandsChunks();
+        await interaction.reply({ content: chunks[0] || 'No commands found.', ephemeral: true });
+        for (let i = 1; i < chunks.length; i++) {
+          await interaction.followUp({ content: chunks[i], ephemeral: true }).catch(() => {});
+        }
+        return;
+      }
       const guild = interaction.guild;
       const serverName = guild?.name || 'Discord Community';
 
@@ -7471,7 +7479,12 @@ client.on('interactionCreate', async (interaction) => {
             .setLabel('Community & Leveling')
             .setDescription('Ranks, leaderboards, polls, and giveaways')
             .setValue('cat_community')
-            .setEmoji('🎮')
+            .setEmoji('🎮'),
+          new StringSelectMenuOptionBuilder()
+            .setLabel('All Commands (Full List)')
+            .setDescription('Send the full list of all slash & prefix commands')
+            .setValue('cat_all')
+            .setEmoji('📜')
         )
     );
 

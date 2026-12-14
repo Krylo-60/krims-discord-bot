@@ -1504,7 +1504,12 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
               .setLabel('Community & Leveling')
               .setDescription('Ranks, leaderboards, polls, and giveaways')
               .setValue('cat_community')
-              .setEmoji('🎮')
+              .setEmoji('🎮'),
+            new StringSelectMenuOptionBuilder()
+              .setLabel('All Commands (Full List)')
+              .setDescription('Send the full list of all slash & prefix commands')
+              .setValue('cat_all')
+              .setEmoji('📜')
           )
       );
 
