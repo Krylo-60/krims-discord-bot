@@ -12789,23 +12789,23 @@ client.on('guildMemberAdd', async (member) => {
         });
         const joinEmbed = new EmbedBuilder()
           .setColor(0x00F2FF)
-          .setTitle('👋 Welcome to Krims Code • Support & Updates!')
           .setDescription(
-            `Welcome <@${member.id}> to our official headquarters!\n\n` +
-            `• 📜 Review community guidelines in <#1561175625589334096>\n` +
-            `• 🏷️ Pick your ping roles & name color in <#1561181315640983612>\n` +
-            `• 🎫 Open a support ticket in <#1561175631067226232>\n` +
-            `• 💬 Say hello in <#1561175635940876308>!`
+            `<a:krims_anim_bolt:1581836574306476143> **Welcome to Krims Code • Support & Updates!**\n` +
+            `Glad to have you at our official headquarters, <@${member.id}>!\n\n` +
+            `<a:krims_anim_audit:1581836575602512005> Review rules in <#1561175625589334096>\n` +
+            `<a:krims_anim_setup:1581836567641858118> Pick ping roles & colors in <#1561181315640983612>\n` +
+            `<a:krims_anim_success:1581836569147351193> Open support or claim Easter Eggs in <#1561175631067226232>\n` +
+            `<a:krims_anim_bolt:1581836574306476143> Hang out in <#1561175635940876308>`
           )
           .setFooter({ text: `Krims Code AI • Member #${member.guild.memberCount}` })
           .setTimestamp();
         if (auraCard) {
           const attachment = new AttachmentBuilder(auraCard, { name: 'krims-aura-welcome.png' });
           joinEmbed.setImage('attachment://krims-aura-welcome.png');
-          await welcomeCh.send({ content: `👋 Welcome <@${member.id}>!`, embeds: [joinEmbed], files: [attachment] });
+          await welcomeCh.send({ content: `<@${member.id}>`, embeds: [joinEmbed], files: [attachment] });
         } else {
           joinEmbed.setThumbnail(avatarUrl);
-          await welcomeCh.send({ content: `👋 Welcome <@${member.id}>!`, embeds: [joinEmbed] });
+          await welcomeCh.send({ content: `<@${member.id}>`, embeds: [joinEmbed] });
         }
       }
     } catch (err) {
