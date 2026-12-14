@@ -9851,7 +9851,7 @@ client.on('messageCreate', async (message) => {
       lowerMsg === ':halflifes:' ||
       lowerMsg === ':krylo:'
     ) {
-      const gifUrl = 'https://krims-discord-bot-d57m.onrender.com/gifs/the_half_lifes.gif';
+      const gifUrl = 'https://shards.krims-code.net/gifs/the_half_lifes.gif';
       const embed = new EmbedBuilder()
         .setColor(0xFFD700)
         .setTitle('✨ THE LIGHT BEARERS ✨')
@@ -16235,7 +16235,7 @@ client.on('guildCreate', async (guild) => {
 // 24/7 CLOUD HOST KEEP-ALIVE HEARTBEAT
 // Pings Render public URL every 5 minutes so counting & bot stay 100% active
 // ═══════════════════════════════════════════════════════════
-const RENDER_APP_URL = process.env.RENDER_EXTERNAL_URL || 'https://krims-discord-bot-d57m.onrender.com';
+const RENDER_APP_URL = process.env.RENDER_EXTERNAL_URL || 'https://shards.krims-code.net';
 setInterval(async () => {
   try {
     const res = await fetch(RENDER_APP_URL, { timeout: 10000 });
