@@ -79,8 +79,6 @@ export function getLiveStatusData(client, customBotManager = null) {
     fleet: {
       alpha: { name: 'Krims Code Alpha', isOnline: !!(alphaClient?.isReady && alphaClient.isReady()) },
       beta: { name: 'Krims Code Beta', isOnline: !!(betaClient?.isReady && betaClient.isReady()) },
-      premium: { name: 'Krims Code Premium', isOnline: !!(premClient?.isReady && premClient.isReady()) },
-      pro: { name: 'Krims Code Pro', isOnline: isProOnline },
       twitch: getTwitchBotStatus()
     },
     customBots: {

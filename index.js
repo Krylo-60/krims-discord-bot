@@ -1386,11 +1386,10 @@ function startDynamicStatsUpdater() {
 client.once('ready', async () => {
   console.log(`[+] Krims Code AI online as ${client.user.tag}`);
   initAutomationEngine({ geminiDirectAsk }).catch(() => {});
-  // Immediately spawn dedicated fleet instances (Alpha, Beta, Premium)
+  // Immediately spawn dedicated fleet instances (Alpha, Beta) — Premium & Pro discontinued
   try {
     initAlphaBetaBotInstances();
-    initPremiumBotInstance();
-    console.log('[+] Dedicated fleet runners (Alpha, Beta, Premium) initialized!');
+    console.log('[+] Dedicated fleet runners (Alpha, Beta) initialized!');
   } catch (fleetErr) {
     console.warn('[Fleet] Runner initialization notice:', fleetErr.message);
   }
@@ -1447,13 +1446,8 @@ client.once('ready', async () => {
     console.warn('[MultiBot] MultiBotManager startup notice:', err.message);
   }
 
-  // Start Dedicated Krims Code Pro Engine (separate from free custom bots; Pro > Normal, < Premium)
-  try {
-    const { startProBotEngine } = await import('./features/proBotEngine.mjs');
-    await startProBotEngine(geminiDirectAsk);
-  } catch (err) {
-    console.warn('[ProBot] Startup notice:', err.message);
-  }
+  // Krims Code Pro Engine discontinued & disabled
+  // (Previously started via startProBotEngine)
 
   // Load XP data from persistent Vercel database
   try {
