@@ -2674,21 +2674,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
       const giftCodeRaw = interaction.options.getString('code');
       if (giftCodeRaw) {
         const code = giftCodeRaw.trim().toUpperCase();
-        const GIFT_CODES = {
-          KRIMSMAS26: { amount: 250, title: '🎄 12 Days of Krimsmas Kickoff Gift!' },
-          KRIMSMASDAY1: { amount: 150, title: '🎁 Krimsmas Day 1 Gift!' },
-          KRIMSMASDAY2: { amount: 150, title: '🎁 Krimsmas Day 2 Gift!' },
-          KRIMSMASDAY3: { amount: 150, title: '🎁 Krimsmas Day 3 Gift!' },
-          KRIMSMASDAY4: { amount: 200, title: '🎁 Krimsmas Day 4 Gift!' },
-          KRIMSMASDAY5: { amount: 200, title: '🎁 Krimsmas Day 5 Gift!' },
-          KRIMSMASDAY6: { amount: 200, title: '🎁 Krimsmas Day 6 Gift!' },
-          KRIMSMASDAY7: { amount: 250, title: '🎁 Krimsmas Day 7 Gift!' },
-          KRIMSMASDAY8: { amount: 250, title: '🎁 Krimsmas Day 8 Gift!' },
-          KRIMSMASDAY9: { amount: 300, title: '🎁 Krimsmas Day 9 Gift!' },
-          KRIMSMASDAY10: { amount: 300, title: '🎁 Krimsmas Day 10 Gift!' },
-          KRIMSMASDAY11: { amount: 350, title: '🎁 Krimsmas Day 11 Gift!' },
-          KRIMSMASDAY12: { amount: 1000, title: '🎄 Krimsmas Day 12 Grand Finale Gift!' },
-        };
+        const GIFT_CODES = {};
         const gift = GIFT_CODES[code];
         if (!gift) {
           return await interaction.reply({ content: `❌ Invalid or expired gift code: \`${code}\`.`, ephemeral: true });
