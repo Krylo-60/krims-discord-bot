@@ -133,7 +133,6 @@ import {
   getGuildPremiumStatus
 } from './features/premiumManager.mjs';
 import { fetchLiveWeather, extractWeatherQueryCity, WMO_WEATHER_CODES } from './features/weatherService.mjs';
-import { checkKrimsmasSchedule } from './features/krimsmasScheduler.mjs';
 import { tavilyFallbackSearch } from './features/tavilySearchEngine.mjs';
 import { TopggManager } from './features/topggManager.mjs';
 import { handleMasterSlashCommand } from './commands/masterCommandHandler.mjs';
@@ -1400,13 +1399,6 @@ client.once('ready', async () => {
     setInterval(() => checkAndTriggerGABroadcast(client), 60 * 1000);
   } catch (gaErr) {
     console.warn('[TimeGatedRelease] Engine notice:', gaErr.message);
-  }
-
-  try {
-    checkKrimsmasSchedule(client);
-    setInterval(() => checkKrimsmasSchedule(client), 60 * 1000);
-  } catch (kmErr) {
-    console.warn('[Krimsmas] Scheduler notice:', kmErr.message);
   }
 
   startAutoUpdater();
