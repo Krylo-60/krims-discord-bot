@@ -8,7 +8,7 @@
 
 `v6.0 GA` • `Node.js v24+` • `90 Global + 14 HQ Slash Commands` • `Krims Dedicated Cloud Shards`
 
-[**🌐 Web Portal**](https://www.krims-code.net/) • [**🎛️ Control Dashboard**](https://www.krims-code.net/) • [**🤖 Free Bot Spawner**](https://www.krims-code.net/custombot) • [**💼 Developer Portfolio**](https://www.krims-code.net/portfolio) • [**📖 Wiki & Docs**](https://www.krims-code.net/wiki) • [**📺 Devlog**](https://www.krims-code.net/vlog) • [**💬 Support Discord**](https://discord.gg/u2bpcHe3eC)
+[**🌐 Web Portal**](https://www.krims-code.net/) • [**🎛️ Control Dashboard**](https://www.krims-code.net/) • [**🤖 Free Bot Spawner**](https://www.krims-code.net/custombot) • [**💼 Developer Portfolio**](https://www.krims-code.net/portfolio) • [**📖 Wiki & Docs**](https://www.krims-code.net/wiki) • [**📺 Devlog**](https://www.krims-code.net/vlog) • [**💬 Support Discord**](https://discord.com/invite/S6eZp5nKs5)
 
 </div>
 
@@ -86,7 +86,7 @@ Run **`/help`** or **`!help`** in any server to browse the full interactive comm
 - **Interactive Devlog:** [https://krims-code.net/vlog](https://krims-code.net/vlog)
 - **Live Cloud Status API:** [https://www.krims-code.net/api/status](https://www.krims-code.net/api/status)
 - **DiscordBotList:** [https://discordbotlist.com/bots/krims-code-ai](https://discordbotlist.com/bots/krims-code-ai)
-- **Support Discord:** [https://discord.gg/u2bpcHe3eC](https://discord.gg/u2bpcHe3eC)
+- **Support Discord:** [https://discord.com/invite/S6eZp5nKs5](https://discord.com/invite/S6eZp5nKs5)
 - **Support Email:** `support@krims-code.net`
 
 ---

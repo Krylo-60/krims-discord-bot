@@ -374,7 +374,7 @@ export async function initTelegramBot() {
         .text('💎 Check Balance', 'action_balance')
         .text('🎁 Claim Daily Kr', 'action_daily')
         .row()
-        .url('🎮 Join Discord Server', 'https://discord.gg/sYaVJtXgQb')
+        .url('🎮 Join Discord Server', 'https://discord.com/invite/S6eZp5nKs5')
         .url('🌐 Open Web Dashboard', 'https://krims-code.net');
 
       const welcomeMsg = 

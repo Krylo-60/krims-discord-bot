@@ -5565,7 +5565,7 @@ client.on('interactionCreate', async (interaction) => {
       .addFields(
         { name: '🌐 Web Dashboard', value: '[Open Dashboard](https://krims-code.net)', inline: true },
         { name: '👑 Add To Server', value: `[Invite Bot](https://discord.com/api/oauth2/authorize?client_id=${interaction.client.user.id}&permissions=1099780079632&scope=bot%20applications.commands)`, inline: true },
-        { name: '💬 Support Server', value: '[Join Support](https://discord.gg/sYaVJtXgQb)', inline: true }
+        { name: '💬 Support Server', value: '[Join Support](https://discord.com/invite/S6eZp5nKs5)', inline: true }
       )
       .setImage('https://krims-code.net/banners/krims_code_support_banner.jpg')
       .setFooter({ text: '⚡ “Dream higher, build higher.” • Made by Krylo and Krims studio' });
@@ -5681,7 +5681,7 @@ client.on('interactionCreate', async (interaction) => {
       new ButtonBuilder()
         .setLabel('🎮 KryloSMP (play.krylosmp.xyz)')
         .setStyle(ButtonStyle.Link)
-        .setURL('https://discord.gg/sYaVJtXgQb')
+        .setURL('https://discord.com/invite/S6eZp5nKs5')
     );
 
     return interaction.reply({ embeds: [pricingEmbed], components: [row], ephemeral: true });
@@ -7497,7 +7497,7 @@ client.on('interactionCreate', async (interaction) => {
       new ButtonBuilder()
         .setLabel('Support Server')
         .setStyle(ButtonStyle.Link)
-        .setURL('https://discord.gg/sYaVJtXgQb')
+        .setURL('https://discord.com/invite/S6eZp5nKs5')
         .setEmoji('💬')
     );
 
@@ -16203,7 +16203,7 @@ client.on('guildCreate', async (guild) => {
   console.log(`[+] Krims Code AI joined server: "${guild.name}" (${guild.id}) - Members: ${guild.memberCount}`);
   updateBotPresence();
 
-  const SUPPORT_INVITE = 'https://discord.gg/sYaVJtXgQb';
+  const SUPPORT_INVITE = 'https://discord.com/invite/S6eZp5nKs5';
   const avatarUrl = client.user.displayAvatarURL({ extension: 'png', size: 512 });
 
   // 1. Direct DM ONLY to the user who added the bot (no public #general channel spam)

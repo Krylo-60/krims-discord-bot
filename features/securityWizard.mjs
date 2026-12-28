@@ -96,7 +96,7 @@ export function buildWizardPayload(guild, userId) {
       new ButtonBuilder().setCustomId('secwiz_toggle_view').setLabel(st.condensed ? 'Guided view' : 'Condensed view').setStyle(ButtonStyle.Secondary)
     );
     const linkRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.gg/sYaVJtXgQb'),
+      new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.com/invite/S6eZp5nKs5'),
       new ButtonBuilder().setLabel('Documentation').setStyle(ButtonStyle.Link).setURL('https://www.krims-code.net/wiki')
     );
     return { embeds: [embed], components: [navRow, linkRow] };
@@ -136,7 +136,7 @@ export function buildWizardPayload(guild, userId) {
       new ButtonBuilder().setCustomId('secwiz_toggle_view').setLabel('Guided view').setStyle(ButtonStyle.Secondary)
     );
     const linkRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.gg/sYaVJtXgQb'),
+      new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.com/invite/S6eZp5nKs5'),
       new ButtonBuilder().setLabel('Documentation').setStyle(ButtonStyle.Link).setURL('https://www.krims-code.net/wiki')
     );
     return { embeds: [embed], components: [new ActionRowBuilder().addComponents(select), navRow, linkRow] };
@@ -177,7 +177,7 @@ export function buildWizardPayload(guild, userId) {
     new ButtonBuilder().setCustomId('secwiz_toggle_view').setLabel('Condensed view').setStyle(ButtonStyle.Secondary)
   );
   const linkRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.gg/sYaVJtXgQb'),
+    new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL('https://discord.com/invite/S6eZp5nKs5'),
     new ButtonBuilder().setLabel('Documentation').setStyle(ButtonStyle.Link).setURL('https://www.krims-code.net/wiki')
   );
   return { embeds: [embed], components: [new ActionRowBuilder().addComponents(select), navRow, linkRow] };

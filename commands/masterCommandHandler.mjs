@@ -1527,7 +1527,7 @@ export async function handleMasterSlashCommand(interaction, client, context = {}
       const supportBtn = new ButtonBuilder()
         .setLabel('Support Server')
         .setStyle(ButtonStyle.Link)
-        .setURL('https://discord.gg/sYaVJtXgQb')
+        .setURL('https://discord.com/invite/S6eZp5nKs5')
         .setEmoji('💬');
 
       const inviteBtn = new ButtonBuilder()

@@ -701,7 +701,7 @@ export function renderLiveStatusHtml(data) {
       </a>
       
       <nav class="notifyme-nav-links">
-        <a href="https://discord.gg/sYaVJtXgQb" target="_blank" class="notifyme-nav-link">Support</a>
+        <a href="https://discord.com/invite/S6eZp5nKs5" target="_blank" class="notifyme-nav-link">Support</a>
         <a href="https://krims-code.net/wiki.html" class="notifyme-nav-link">Guide</a>
         <a href="https://krims-code.net/custombot" class="notifyme-nav-link">Custom Bot</a>
         <a href="https://krims-code.net/updates" class="notifyme-nav-link" style="color: #00f2ff; font-weight: 700;">🚀 Updates</a>
@@ -778,7 +778,7 @@ export function renderLiveStatusHtml(data) {
           <a href="https://top.gg/bot/1523794466740371586/vote" target="_blank" class="btn btn-secondary">
             🗳️ Vote on Top.gg
           </a>
-          <a href="https://discord.gg/u2bpcHe3eC" target="_blank" class="btn btn-secondary">
+          <a href="https://discord.com/invite/S6eZp5nKs5" target="_blank" class="btn btn-secondary">
             💬 Support Server
           </a>
         </div>

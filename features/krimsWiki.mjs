@@ -34,7 +34,7 @@ export const WIKI_SECTIONS = [
       <p>Click the invite button below to authorize Krims Code AI with standard Administrator or Manage Channels permissions:</p>
       <div class="action-box">
         <a href="https://discord.com/oauth2/authorize?client_id=1523794466740371586&scope=bot%20applications.commands&permissions=8" target="_blank" class="wiki-btn wiki-btn-primary">🔗 Authorize Krims Code AI</a>
-        <a href="https://discord.gg/u2bpcHe3eC" target="_blank" class="wiki-btn wiki-btn-secondary">💬 Join Support Server</a>
+        <a href="https://discord.com/invite/S6eZp5nKs5" target="_blank" class="wiki-btn wiki-btn-secondary">💬 Join Support Server</a>
       </div>
     `
   },
@@ -766,7 +766,7 @@ export function renderKrimsWikiHtml(statusData = null) {
     </a>
 
     <nav class="notifyme-nav-links">
-      <a href="https://discord.gg/sYaVJtXgQb" target="_blank" class="notifyme-nav-link">Support</a>
+      <a href="https://discord.com/invite/S6eZp5nKs5" target="_blank" class="notifyme-nav-link">Support</a>
       <a href="/wiki" class="notifyme-nav-link active">Guide</a>
       <a href="https://krims-code.net/custombot" class="notifyme-nav-link">Custom Bot</a>
       <a href="https://krims-code.net/updates" class="notifyme-nav-link" style="color: #00f2ff; font-weight: 700;">🚀 Updates</a>
@@ -927,7 +927,7 @@ export async function handleWikiCommand(interaction) {
         new ButtonBuilder()
           .setLabel('💬 Support Server')
           .setStyle(ButtonStyle.Link)
-          .setURL('https://discord.gg/u2bpcHe3eC')
+          .setURL('https://discord.com/invite/S6eZp5nKs5')
       );
 
       return await interaction.reply({ embeds: [embed], components: [row] });
@@ -967,7 +967,7 @@ export async function handleWikiCommand(interaction) {
     new ButtonBuilder()
       .setLabel('💬 Support Server')
       .setStyle(ButtonStyle.Link)
-      .setURL('https://discord.gg/u2bpcHe3eC')
+      .setURL('https://discord.com/invite/S6eZp5nKs5')
   );
 
   return await interaction.reply({ embeds: [embed], components: [row] });
@@ -1021,7 +1021,7 @@ export async function handleWikiMessage(message, args = []) {
         new ButtonBuilder()
           .setLabel('💬 Support Server')
           .setStyle(ButtonStyle.Link)
-          .setURL('https://discord.gg/u2bpcHe3eC')
+          .setURL('https://discord.com/invite/S6eZp5nKs5')
       );
 
       return await message.reply({ embeds: [embed], components: [row] });
@@ -1061,7 +1061,7 @@ export async function handleWikiMessage(message, args = []) {
     new ButtonBuilder()
       .setLabel('💬 Support Server')
       .setStyle(ButtonStyle.Link)
-      .setURL('https://discord.gg/u2bpcHe3eC')
+      .setURL('https://discord.com/invite/S6eZp5nKs5')
   );
 
   return await message.reply({ embeds: [embed], components: [row] });

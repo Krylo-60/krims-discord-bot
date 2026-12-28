@@ -416,7 +416,7 @@ export function buildPremiumActionRow() {
     new ButtonBuilder()
       .setLabel('💬 Support Server')
       .setStyle(ButtonStyle.Link)
-      .setURL('https://discord.gg/sYaVJtXgQb')
+      .setURL('https://discord.com/invite/S6eZp5nKs5')
   );
 }
 
@@ -479,7 +479,7 @@ export async function handlePremiumCommand(interaction) {
         new ButtonBuilder()
           .setLabel('💬 Support Server')
           .setStyle(ButtonStyle.Link)
-          .setURL('https://discord.gg/sYaVJtXgQb')
+          .setURL('https://discord.com/invite/S6eZp5nKs5')
       );
 
       return interaction.reply({ embeds: [claimEmbed], components: [claimRow] });
