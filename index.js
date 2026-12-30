@@ -14367,7 +14367,23 @@ if (token && token !== 'YOUR_DISCORD_TOKEN') {
   registerAntiNukeListeners(client);
   registerCommunityBestListeners(client);
   registerServerAutomationListeners(client);
-  client.login(token);
+  client.on('shardError', (err) => console.error('[Discord Shard Error]:', err.message));
+  client.on('shardDisconnect', (evt) => console.warn('[Discord Shard Disconnect]:', evt?.code, evt?.reason || ''));
+  client.rest.on('rateLimited', (info) => console.warn(`[Discord RateLimit] route=${info.route} global=${info.global} retryAfter=${info.retryAfter}ms limit=${info.limit}`));
+  (async () => {
+    try {
+      const gwRes = await fetch('https://discord.com/api/v10/gateway', { signal: AbortSignal.timeout(8000) });
+      console.log(`[Discord Diag] GET /gateway -> HTTP ${gwRes.status} retry-after=${gwRes.headers.get('retry-after') || 'none'}`);
+      const meRes = await fetch('https://discord.com/api/v10/users/@me', {
+        headers: { Authorization: `Bot ${token}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      console.log(`[Discord Diag] GET /users/@me -> HTTP ${meRes.status} retry-after=${meRes.headers.get('retry-after') || 'none'}`);
+    } catch (diagErr) {
+      console.error('[Discord Diag] Fetch failed:', diagErr.message);
+    }
+  })();
+  client.login(token).catch((err) => console.error('[Discord Login Error]:', err.message));
 } else {
   console.log('[!] DISCORD_TOKEN is missing or mock. Add a valid Discord Bot Token in the .env file to start the bot.');
 }
