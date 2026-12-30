@@ -1,3 +1,4 @@
+import { startKClientBot } from './features/kClientBot.mjs';
 import {
   handleSetWelcomeCommand,
   handleSetWelcomeSlash,
@@ -16286,6 +16287,7 @@ setInterval(async () => {
 // ⚡ LAUNCH KRYLOSMP SECONDARY BOT CLUSTER (DEDICATED CLUSTER)
 // ═══════════════════════════════════════════════════════════
 startKsmpBot(client).catch(err => console.error('[KSMP Engine Launch Error]:', err.message));
+startKClientBot().catch(err => console.error('[K-Client Bot Launch Error]:', err.message));
 
 // ═══════════════════════════════════════════════════════════
 // 🛑 GRACEFUL SHUTDOWN (Prevents duplicate replies on Render rolling deploys)
